@@ -43,7 +43,7 @@ const steps = [
     () => request("/api/auth/signup", { method: "POST" }),
     { status: 403 },
   ],
-  ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
+  ["dashboard denies anonymous user", () => request("/dashboard"), { status: 401 }],
 ];
 if (!anonymousOnly)
   steps.push(
@@ -52,11 +52,7 @@ if (!anonymousOnly)
       () => request("/api/auth/signin", { method: "POST", form: { email, password: password + "-invalid" } }),
       { status: 302, location: "/auth/signin?error=" },
     ],
-    [
-      "dashboard remains protected after rejected login",
-      () => request("/dashboard"),
-      { status: 302, location: "/auth/signin" },
-    ],
+    ["dashboard remains protected after rejected login", () => request("/dashboard"), { status: 401 }],
     [
       "signin accepts existing account",
       () => request("/api/auth/signin", { method: "POST", form: { email, password } }),
@@ -65,7 +61,7 @@ if (!anonymousOnly)
     ["dashboard renders with session", () => request("/dashboard"), { status: 200 }],
     ["dashboard remains available after refresh", () => request("/dashboard"), { status: 200 }],
     ["signout clears session", () => request("/api/auth/signout", { method: "POST" }), { status: 302, location: "/" }],
-    ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
+    ["dashboard denies access after signout", () => request("/dashboard"), { status: 401 }],
   );
 let failed = 0;
 for (const [name, run, expected] of steps) {

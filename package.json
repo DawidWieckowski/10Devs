@@ -12,8 +12,8 @@
     "format": "prettier --write .",
     "smoke": "node scripts/smoke.mjs",
     "smoke:anonymous": "node scripts/smoke.mjs --anonymous",
-    "test:contracts": "tsc -p tsconfig.contract-tests.json && node --test .test-build/tests/contracts/validation.test.js tests/contracts/persistence.test.mjs",
-    "test:contracts:unit": "tsc -p tsconfig.contract-tests.json && node --test .test-build/tests/contracts/validation.test.js"
+    "test:contracts": "tsc -p tsconfig.contract-tests.json && node --test .test-build/tests/contracts/validation.test.js tests/contracts/persistence.test.mjs .test-build/tests/contracts/http.test.js .test-build/tests/contracts/draft.test.js",
+    "test:contracts:unit": "tsc -p tsconfig.contract-tests.json && node --test .test-build/tests/contracts/validation.test.js .test-build/tests/contracts/http.test.js .test-build/tests/contracts/draft.test.js"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.10",
