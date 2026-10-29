@@ -221,11 +221,11 @@ Use additive versioned migrations and generated local database types. Repository
 
 #### Automated
 
-- [x] 3.1 Disposable integration tests and full contract smoke pass with two employees: `npm.cmd run test:contracts` and `npm.cmd run smoke:contracts`.
-- [x] 3.2 CI configuration runs schema setup, contract tests, auth smoke, and contract smoke against local preview; workflow commands pass locally or in CI with evidence.
-- [x] 3.3 Final lint, type check, and build pass: `npm.cmd run lint`, `npx.cmd astro check`, and `npm.cmd run build`.
+- [x] 3.1 Disposable integration tests and full contract smoke pass with two employees: `npm.cmd run test:contracts` and `npm.cmd run smoke:contracts`. — de149dc
+- [x] 3.2 CI configuration runs schema setup, contract tests, auth smoke, and contract smoke against local preview; workflow commands pass locally or in CI with evidence. — de149dc
+- [x] 3.3 Final lint, type check, and build pass: `npm.cmd run lint`, `npx.cmd astro check`, and `npm.cmd run build`. — de149dc
 
 #### Manual
 
-- [x] 3.4 Two confirmed local employees reopen the same saved contract; signing out returns HTTP 401 for protected CRM pages with a usable sign-in link.
-- [x] 3.5 Verification guide accurately describes migration preflight, retained-data rollback, and the absence of automatic invoices in S-01.
+- [x] 3.4 Two confirmed local employees reopen the same saved contract; signing out returns HTTP 401 for protected CRM pages with a usable sign-in link. — de149dc
+- [x] 3.5 Verification guide accurately describes migration preflight, retained-data rollback, and the absence of automatic invoices in S-01. — de149dc
