@@ -1,0 +1,67 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Topbar from "@/components/Topbar.astro";
+import { createClient } from "@/lib/supabase";
+import { getContract } from "@/lib/contracts/repository";
+import { contractDetail, contractReference } from "@/lib/contracts/http";
+const id = Astro.params.id ?? "";
+const client = createClient(Astro.request.headers, Astro.cookies);
+const detail = await contractDetail(id, async (value) =>
+  client ? getContract(client, value) : { kind: "unavailable" },
+);
+Astro.response.status = detail.status;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+const contract = detail.contract;
+const entries = contract
+  ? [
+      ["CRM reference", `CRM-${contract.id}`],
+      ["Policy number", contract.policy_number ?? "Not supplied"],
+      ["Customer name", contract.customer_name],
+      ["Postal address", contract.customer_address],
+      ["Email", contract.customer_email ?? "Not supplied"],
+      ["Phone", contract.customer_phone ?? "Not supplied"],
+      ["Tax ID", contract.customer_tax_id ?? "Not supplied"],
+      ["Insurance category", contract.insurance_category],
+      ["Insured subject", contract.insured_subject],
+      ["Amount per invoice", `${contract.amount} PLN`],
+      ["Start date", contract.start_date],
+      ["End date", contract.end_date],
+      ["Payment cycle", contract.payment_cycle],
+    ]
+  : [];
+---
+
+<Layout
+  title={contract ? `Contract ${contractReference(contract)}` : "Contract unavailable"}
+  savedContractSubmissionId={contract?.submission_id}
+>
+  <div class="bg-cosmic min-h-screen px-4 py-6 text-white">
+    <main class="mx-auto max-w-3xl">
+      <Topbar />
+      <a href="/contracts" class="mb-5 inline-block text-purple-200 underline">
+        Back to contracts
+      </a>
+      {contract ? (
+        <>
+          <h1 class="mb-6 break-all text-3xl font-bold">Contract {contractReference(contract)}</h1>
+          <dl class="divide-y divide-white/10 rounded-lg border border-white/20 px-5">
+            {entries.map(([label, value]) => (
+              <div class="grid gap-1 py-4 sm:grid-cols-2">
+                <dt class="font-semibold text-blue-100">{label}</dt>
+                <dd class="break-words whitespace-pre-wrap">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p class="mt-5 text-sm text-blue-100">Contract saved.</p>
+        </>
+      ) : (
+        <>
+          <h1 class="mb-4 text-2xl font-bold">
+            {detail.status === 404 ? "Contract not found" : "Contracts unavailable"}
+          </h1>
+          <p role="alert">{detail.message}</p>
+        </>
+      )}
+    </main>
+  </div>
+</Layout>

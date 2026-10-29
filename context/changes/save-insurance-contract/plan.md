@@ -200,22 +200,22 @@ Use additive versioned migrations and generated local database types. Repository
 
 #### Automated
 
-- [x] 1.1 Fresh local schema applies without missing seed errors: `npx.cmd supabase db reset --local`.
-- [x] 1.2 Validation and persistence tests pass, including direct database constraints, anonymous denial, shared reads, forbidden update/delete, and concurrent identical retries: `npm.cmd run test:contracts`.
-- [x] 1.3 Source types and lint pass: `npx.cmd astro check` and `npm.cmd run lint`.
+- [x] 1.1 Fresh local schema applies without missing seed errors: `npx.cmd supabase db reset --local`. — 7b3e1d3
+- [x] 1.2 Validation and persistence tests pass, including direct database constraints, anonymous denial, shared reads, forbidden update/delete, and concurrent identical retries: `npm.cmd run test:contracts`. — 7b3e1d3
+- [x] 1.3 Source types and lint pass: `npx.cmd astro check` and `npm.cmd run lint`. — 7b3e1d3
 
 ### Phase 2: Create and reopen contracts
 
 #### Automated
 
-- [ ] 2.1 Production build, type check, and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
-- [ ] 2.2 Existing auth smoke passes with HTTP 401 expectations against local preview: `npm.cmd run smoke`.
-- [ ] 2.3 Route tests cover creation redirect, retained validation values, conflict, missing detail, storage failure, anonymous paths, and cross-origin rejection: `npm.cmd run test:contracts`.
+- [x] 2.1 Production build, type check, and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
+- [x] 2.2 Existing auth smoke passes with HTTP 401 expectations against local preview: `npm.cmd run smoke`.
+- [x] 2.3 Route tests cover creation redirect, retained validation values, conflict, missing detail, storage failure, anonymous paths, and cross-origin rejection: `npm.cmd run test:contracts`.
 
 #### Manual
 
-- [ ] 2.4 Create and reopen a contract from the list after refresh; optional policy number and CRM-reference fallback display correctly.
-- [ ] 2.5 Keyboard entry, field errors, retained values, and retry feedback are usable; past, future, ended, and same-day contracts can be entered.
+- [x] 2.4 Create and reopen a contract from the list after refresh; optional policy number and CRM-reference fallback display correctly.
+- [x] 2.5 Keyboard entry, field errors, retained values, and retry feedback are usable; past, future, ended, and same-day contracts can be entered.
 
 ### Phase 3: Verify the complete flow
 
