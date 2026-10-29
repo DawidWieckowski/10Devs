@@ -1,0 +1,225 @@
+// Mutation checks are restricted to disposable local app/database targets.
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { createClient } from "@supabase/supabase-js";
+
+const base = process.env.BASE_URL ?? "http://127.0.0.1:4321";
+const url = process.env.SUPABASE_URL;
+const key = process.env.SUPABASE_KEY;
+const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const fixtures = [
+  { email: process.env.SMOKE_EMAIL, password: process.env.SMOKE_PASSWORD },
+  { email: process.env.SMOKE_SECOND_EMAIL, password: process.env.SMOKE_SECOND_PASSWORD },
+];
+function localTarget(value) {
+  try {
+    const target = new URL(value);
+    return (
+      ["http:", "https:"].includes(target.protocol) &&
+      ["127.0.0.1", "localhost", "[::1]"].includes(target.hostname) &&
+      !target.username &&
+      !target.password
+    );
+  } catch {
+    return false;
+  }
+}
+if (
+  !localTarget(base) ||
+  !localTarget(url) ||
+  !key ||
+  !serviceKey ||
+  fixtures.some((account) => !account.email || !account.password) ||
+  fixtures[0].email === fixtures[1].email
+) {
+  console.error(
+    "Contract smoke requires loopback BASE_URL and SUPABASE_URL, database keys, and two distinct confirmed SMOKE account pairs. Hosted targets are forbidden before any writes.",
+  );
+  process.exit(1);
+}
+const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
+const admin = createClient(url, serviceKey, options);
+const anonymous = createClient(url, key, options);
+const submissions = new Set();
+const columns =
+  "id,submission_id,customer_name,customer_address,customer_email,customer_phone,customer_tax_id,policy_number,insurance_category,insured_subject,amount::text,currency,start_date,end_date,payment_cycle";
+let passed = 0;
+let failure = false;
+function check(condition, name) {
+  assert.ok(condition, name);
+  passed++;
+  console.log("PASS  " + name);
+}
+function session() {
+  const jar = new Map();
+  return async (path, form, origin = new URL(base).origin) => {
+    const response = await fetch(new URL(path, base), {
+      method: form ? "POST" : "GET",
+      redirect: "manual",
+      signal: AbortSignal.timeout(15000),
+      headers: {
+        Cookie: [...jar].map(([name, value]) => name + "=" + value).join("; "),
+        Origin: origin,
+        ...(form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+      },
+      body: form ? new URLSearchParams(form) : undefined,
+    });
+    for (const raw of response.headers.getSetCookie()) {
+      const [pair, ...attributes] = raw.split(";");
+      const index = pair.indexOf("=");
+      const name = pair.slice(0, index);
+      if (attributes.some((attribute) => /max-age=0/i.test(attribute.trim()))) jar.delete(name);
+      else jar.set(name, pair.slice(index + 1));
+    }
+    return { status: response.status, location: response.headers.get("location"), body: await response.text() };
+  };
+}
+function form(overrides = {}) {
+  const submission_id = randomUUID();
+  submissions.add(submission_id);
+  return {
+    submission_id,
+    customer_name: "Disposable smoke customer",
+    customer_address: "Example Street 1, Warsaw",
+    customer_email: "",
+    customer_phone: "",
+    customer_tax_id: "",
+    policy_number: "LOCAL-SMOKE-SAME-POLICY",
+    insurance_category: "Vehicle",
+    insured_subject: "Disposable insured subject",
+    amount: "1200.00",
+    currency: "PLN",
+    start_date: "2020-01-01",
+    end_date: "2020-01-01",
+    payment_cycle: "monthly",
+    ...overrides,
+  };
+}
+async function invoiceCount() {
+  const result = await admin.from("invoices").select("*", { head: true, count: "exact" });
+  if (result.error?.code === "PGRST205") return "table-absent";
+  if (result.error) throw new Error("Invoice baseline unavailable");
+  return result.count;
+}
+try {
+  const first = session();
+  const second = session();
+  const unsigned = session();
+  const invoicesBefore = await invoiceCount();
+  for (const path of ["/dashboard", "/contracts", "/contracts/new", "/api/contracts"])
+    check((await unsigned(path)).status === 401, "Anonymous CRM request denied: " + path);
+  for (const [index, request] of [first, second].entries())
+    check(
+      (await request("/api/auth/signin", fixtures[index])).status === 302,
+      "Confirmed employee " + (index + 1) + " signs in",
+    );
+  const cycles = ["monthly", "semiannual", "annual"];
+  let savedLocation;
+  for (const payment_cycle of cycles) {
+    const input = form({ payment_cycle });
+    const saved = await first("/api/contracts", input);
+    check(
+      saved.status === 303 && /^\/contracts\/[a-f0-9-]+$/.test(saved.location ?? ""),
+      "Save " + payment_cycle + " contract with historical same-day dates",
+    );
+    savedLocation ??= saved.location;
+    const stored = await admin
+      .from("insurance_contracts")
+      .select(columns)
+      .eq("submission_id", input.submission_id)
+      .single();
+    assert.equal(stored.error, null);
+    const expected = { ...input, customer_email: null, customer_phone: null, customer_tax_id: null };
+    for (const [name, value] of Object.entries(expected))
+      assert.equal(stored.data[name], value, "Exact persisted field: " + name);
+    check(true, "Exact persisted values, category, subject, amount, and optional blanks for " + payment_cycle);
+    const detail = await second(saved.location);
+    check(
+      detail.status === 200 && detail.body.includes("1200.00 PLN") && detail.body.includes(input.customer_name),
+      "Second employee reopens " + payment_cycle + " contract",
+    );
+  }
+  const retryInput = form();
+  const retries = await Promise.all(Array.from({ length: 4 }, () => first("/api/contracts", retryInput)));
+  check(
+    retries.every((result) => result.status === 303) && new Set(retries.map((result) => result.location)).size === 1,
+    "Concurrent retries return one canonical saved contract",
+  );
+  const count = await admin
+    .from("insurance_contracts")
+    .select("id", { head: true, count: "exact" })
+    .eq("submission_id", retryInput.submission_id);
+  check(!count.error && count.count === 1, "Concurrent retries persist exactly one row");
+  const changed = await first("/api/contracts", { ...retryInput, amount: "2.00" });
+  check(
+    changed.status === 409 && changed.body.includes(retryInput.submission_id),
+    "Changed-payload retry conflicts and retains identity",
+  );
+  const original = await admin
+    .from("insurance_contracts")
+    .select("amount::text")
+    .eq("submission_id", retryInput.submission_id)
+    .single();
+  check(!original.error && original.data.amount === "1200.00", "Conflicting retry does not overwrite saved amount");
+  const independent = await first("/api/contracts", form());
+  check(
+    independent.status === 303 && independent.location !== retries[0].location,
+    "Independent submission with equal policy number remains valid",
+  );
+  for (const invalid of [
+    { amount: "1.234" },
+    { amount: "10000000000" },
+    { start_date: "2023-02-29" },
+    { end_date: "2019-12-31" },
+  ]) {
+    const input = form(invalid);
+    const response = await first("/api/contracts", input);
+    const stored = await admin.from("insurance_contracts").select("id").eq("submission_id", input.submission_id);
+    check(
+      response.status === 422 &&
+        response.body.includes(input.submission_id) &&
+        !stored.error &&
+        stored.data.length === 0,
+      "Invalid " + Object.keys(invalid)[0] + " rejected without persistence",
+    );
+  }
+  check(
+    Boolean((await anonymous.from("insurance_contracts").select("id")).error),
+    "Anonymous direct database reads denied",
+  );
+  check(
+    Boolean((await anonymous.from("insurance_contracts").insert(form())).error),
+    "Anonymous direct database writes denied",
+  );
+  check(
+    (await first("/api/contracts", form(), "https://foreign.example")).status === 403,
+    "Cross-origin contract mutation denied",
+  );
+  check((await second("/contracts")).body.includes(savedLocation), "Second employee finds shared contract in list");
+  check(
+    (await first("/api/auth/signout", {})).status === 302 && (await first("/contracts")).status === 401,
+    "Signout revokes CRM access",
+  );
+  check((await invoiceCount()) === invoicesBefore, "Saving contracts creates no automatic invoices in S-01");
+} catch {
+  failure = true;
+  console.error("FAIL  Contract smoke failed; credentials, customer payloads, and provider responses omitted.");
+} finally {
+  if (submissions.size) {
+    try {
+      const result = await admin
+        .from("insurance_contracts")
+        .delete()
+        .in("submission_id", [...submissions]);
+      if (result.error) {
+        failure = true;
+        console.error("FAIL  Disposable contract cleanup failed; inspect local fixtures before rerunning.");
+      }
+    } catch {
+      failure = true;
+      console.error("FAIL  Disposable contract cleanup failed; inspect local fixtures before rerunning.");
+    }
+  }
+}
+console.log(passed + " contract smoke checks passed" + (failure ? "; run failed." : "."));
+process.exitCode = failure ? 1 : 0;

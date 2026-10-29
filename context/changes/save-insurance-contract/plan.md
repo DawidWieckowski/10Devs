@@ -208,24 +208,24 @@ Use additive versioned migrations and generated local database types. Repository
 
 #### Automated
 
-- [x] 2.1 Production build, type check, and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
-- [x] 2.2 Existing auth smoke passes with HTTP 401 expectations against local preview: `npm.cmd run smoke`.
-- [x] 2.3 Route tests cover creation redirect, retained validation values, conflict, missing detail, storage failure, anonymous paths, and cross-origin rejection: `npm.cmd run test:contracts`.
+- [x] 2.1 Production build, type check, and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`. — 4811a07
+- [x] 2.2 Existing auth smoke passes with HTTP 401 expectations against local preview: `npm.cmd run smoke`. — 4811a07
+- [x] 2.3 Route tests cover creation redirect, retained validation values, conflict, missing detail, storage failure, anonymous paths, and cross-origin rejection: `npm.cmd run test:contracts`. — 4811a07
 
 #### Manual
 
-- [x] 2.4 Create and reopen a contract from the list after refresh; optional policy number and CRM-reference fallback display correctly.
-- [x] 2.5 Keyboard entry, field errors, retained values, and retry feedback are usable; past, future, ended, and same-day contracts can be entered.
+- [x] 2.4 Create and reopen a contract from the list after refresh; optional policy number and CRM-reference fallback display correctly. — 4811a07
+- [x] 2.5 Keyboard entry, field errors, retained values, and retry feedback are usable; past, future, ended, and same-day contracts can be entered. — 4811a07
 
 ### Phase 3: Verify the complete flow
 
 #### Automated
 
-- [ ] 3.1 Disposable integration tests and full contract smoke pass with two employees: `npm.cmd run test:contracts` and `npm.cmd run smoke:contracts`.
-- [ ] 3.2 CI configuration runs schema setup, contract tests, auth smoke, and contract smoke against local preview; workflow commands pass locally or in CI with evidence.
-- [ ] 3.3 Final lint, type check, and build pass: `npm.cmd run lint`, `npx.cmd astro check`, and `npm.cmd run build`.
+- [x] 3.1 Disposable integration tests and full contract smoke pass with two employees: `npm.cmd run test:contracts` and `npm.cmd run smoke:contracts`.
+- [x] 3.2 CI configuration runs schema setup, contract tests, auth smoke, and contract smoke against local preview; workflow commands pass locally or in CI with evidence.
+- [x] 3.3 Final lint, type check, and build pass: `npm.cmd run lint`, `npx.cmd astro check`, and `npm.cmd run build`.
 
 #### Manual
 
-- [ ] 3.4 Two confirmed local employees reopen the same saved contract; signing out returns HTTP 401 for protected CRM pages with a usable sign-in link.
-- [ ] 3.5 Verification guide accurately describes migration preflight, retained-data rollback, and the absence of automatic invoices in S-01.
+- [x] 3.4 Two confirmed local employees reopen the same saved contract; signing out returns HTTP 401 for protected CRM pages with a usable sign-in link.
+- [x] 3.5 Verification guide accurately describes migration preflight, retained-data rollback, and the absence of automatic invoices in S-01.

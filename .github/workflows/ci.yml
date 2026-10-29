@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [master]
+    branches: [main]
   pull_request:
-    branches: [master]
+    branches: [main]
 
 jobs:
   ci:
@@ -29,6 +29,9 @@ jobs:
     env:
       SMOKE_EMAIL: smoke@example.com
       SMOKE_PASSWORD: Local-CI-Smoke-Only-42!
+      SMOKE_SECOND_EMAIL: smoke-second@example.com
+      SMOKE_SECOND_PASSWORD: Local-CI-Second-Only-42!
+      BASE_URL: http://127.0.0.1:4321
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,21 +42,35 @@ jobs:
         with:
           version: latest
       - run: npm ci
-      - name: Start local Supabase
+      - name: Start disposable Supabase and apply migrations
         run: |
           supabase start -x studio,imgproxy,mailpit,edge-runtime,logflare,vector,realtime,storage-api,postgres-meta,supavisor
+          supabase db reset --local
           supabase status -o env | grep -E '^(API_URL|ANON_KEY|SERVICE_ROLE_KEY)=' > supabase.env
-      - name: Configure secrets for build and preview
+      - name: Configure public runtime bindings and confirmed fixtures
         run: |
           source supabase.env
           printf 'SUPABASE_URL=%s\nSUPABASE_KEY=%s\n' "$API_URL" "$ANON_KEY" > .env
           cp .env .dev.vars
           SUPABASE_URL="$API_URL" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" node scripts/seed-local-smoke.mjs
-      - run: npm run build
-      - name: Run smoke test against production preview
+      - name: Run contract validation, route, draft, and persistence tests
         run: |
-          npm run preview -- --port 4321 &
-          for i in $(seq 1 60); do curl -sf -o /dev/null http://localhost:4321/ && break; sleep 1; done
-          BASE_URL=http://localhost:4321 npm run smoke
+          source supabase.env
+          SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" npm run test:contracts
+      - run: npm run build
+      - name: Verify production preview with both employees
+        run: |
+          source supabase.env
+          npx wrangler dev --config dist/server/wrangler.json --env-file "$PWD/.dev.vars" --port 4321 --log-level warn &
+          PREVIEW_PID=$!
+          trap 'kill "$PREVIEW_PID" 2>/dev/null || true' EXIT
+          READY=0
+          for i in $(seq 1 60); do
+            if curl -sf -o /dev/null "$BASE_URL/"; then READY=1; break; fi
+            sleep 1
+          done
+          test "$READY" -eq 1
+          npm run smoke
+          SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" npm run smoke:contracts
       - if: always()
         run: supabase stop --no-backup

@@ -7,13 +7,22 @@ import { createContract, getContract, listContracts } from "../../.test-build/sr
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_KEY;
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+const appUrl = process.env.BASE_URL ?? "http://127.0.0.1:4321";
 if (!url || !key || !serviceKey) {
   throw new Error(
     "Contract persistence tests require SUPABASE_URL, SUPABASE_KEY, and SUPABASE_SERVICE_ROLE_KEY for disposable local Supabase.",
   );
 }
-if (!["127.0.0.1", "localhost", "[::1]"].includes(new URL(url).hostname)) {
-  throw new Error("Contract persistence tests refuse hosted Supabase targets before any writes.");
+for (const target of [url, appUrl]) {
+  const parsed = new URL(target);
+  if (
+    !["http:", "https:"].includes(parsed.protocol) ||
+    !["127.0.0.1", "localhost", "[::1]"].includes(parsed.hostname) ||
+    parsed.username ||
+    parsed.password
+  ) {
+    throw new Error("Contract persistence tests refuse non-loopback database and app targets before any writes.");
+  }
 }
 const options = { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false } };
 const admin = createClient(url, serviceKey, options);
