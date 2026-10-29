@@ -11,7 +11,9 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "smoke": "node scripts/smoke.mjs",
-    "smoke:anonymous": "node scripts/smoke.mjs --anonymous"
+    "smoke:anonymous": "node scripts/smoke.mjs --anonymous",
+    "test:contracts": "tsc -p tsconfig.contract-tests.json && node --test .test-build/tests/contracts/validation.test.js tests/contracts/persistence.test.mjs",
+    "test:contracts:unit": "tsc -p tsconfig.contract-tests.json && node --test .test-build/tests/contracts/validation.test.js"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.10",
