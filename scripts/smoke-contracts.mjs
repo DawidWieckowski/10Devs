@@ -1,6 +1,8 @@
 // Mutation checks are restricted to disposable local app/database targets.
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
+import { Buffer } from "node:buffer";
+import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 
 const base = process.env.BASE_URL ?? "http://127.0.0.1:4321";
@@ -50,8 +52,7 @@ function check(condition, name) {
   passed++;
   console.log("PASS  " + name);
 }
-function session() {
-  const jar = new Map();
+function session(jar = new Map()) {
   return async (path, form, origin = new URL(base).origin) => {
     const response = await fetch(new URL(path, base), {
       method: form ? "POST" : "GET",
@@ -74,6 +75,35 @@ function session() {
     return { status: response.status, location: response.headers.get("location"), body: await response.text() };
   };
 }
+
+async function localEmployeeSession(fixture) {
+  const jar = new Map();
+  const local = createServerClient(url, key, {
+    cookies: {
+      getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+      setAll: (cookies) => {
+        for (const { name, value } of cookies) jar.set(name, value);
+      },
+    },
+  });
+  const signedIn = await local.auth.signInWithPassword(fixture);
+  assert.equal(signedIn.error, null, "Local fixture login failed");
+  const token = signedIn.data.session?.access_token;
+  assert.ok(token && signedIn.data.user, "Local fixture session missing");
+  const claims = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString("utf8"));
+  assert.equal(claims.iss, new URL("/auth/v1", url).href, "Session issuer is not the configured local Supabase");
+  const verified = await anonymous.auth.getUser(token);
+  assert.equal(verified.error, null, "Local session verification failed");
+  assert.equal(verified.data.user?.id, signedIn.data.user.id, "Local fixture identity differs");
+  const request = session(jar);
+  const page = await request("/contracts/new");
+  check(
+    page.status === 200 && page.body.includes('data-contract-user-id="' + signedIn.data.user.id + '"'),
+    "Application accepts the verified local employee session",
+  );
+  return request;
+}
+
 function form(overrides = {}) {
   const submission_id = randomUUID();
   submissions.add(submission_id);
@@ -102,17 +132,12 @@ async function invoiceCount() {
   return result.count;
 }
 try {
-  const first = session();
-  const second = session();
+  const first = await localEmployeeSession(fixtures[0]);
+  const second = await localEmployeeSession(fixtures[1]);
   const unsigned = session();
   const invoicesBefore = await invoiceCount();
   for (const path of ["/dashboard", "/contracts", "/contracts/new", "/api/contracts"])
     check((await unsigned(path)).status === 401, "Anonymous CRM request denied: " + path);
-  for (const [index, request] of [first, second].entries())
-    check(
-      (await request("/api/auth/signin", fixtures[index])).status === 302,
-      "Confirmed employee " + (index + 1) + " signs in",
-    );
   const cycles = ["monthly", "semiannual", "annual"];
   let savedLocation;
   for (const payment_cycle of cycles) {

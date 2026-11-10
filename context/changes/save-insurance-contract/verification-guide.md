@@ -50,7 +50,7 @@ npm.cmd run smoke
 npm.cmd run smoke:contracts
 ```
 
-The persistence suite creates two temporary accounts and removes their records/accounts afterward. Contract smoke uses the two configured confirmed fixtures and deletes only its generated submission IDs. It preserves unrelated records. Contract smoke rejects non-loopback app/database URLs before writes; auth-only smoke remains non-mutating and may be used separately against an authorized hosted service. A missing database/environment is a failed check, never an automatic skip.
+The persistence suite creates two temporary accounts and removes their records/accounts afterward. Contract smoke uses the two configured confirmed fixtures and deletes only its generated submission IDs. It preserves unrelated records. Contract smoke rejects non-loopback app/database URLs and verifies that the app accepts both locally issued, locally validated employee sessions before any contract write; auth-only smoke remains non-mutating and may be used separately against an authorized hosted service. A missing database/environment is a failed check, never an automatic skip.
 
 CI runs on `main`, applies local migrations before fixture setup, runs the contract suite, builds, starts production preview, then runs auth and contract smoke. GitHub-hosted execution is separate evidence from equivalent local commands; do not claim a remote CI run unless its result was observed.
 
