@@ -16,7 +16,8 @@ export const onRequest = defineMiddleware(async (context, next) => {
     }
   }
   const protectedRoute = protectedCrmPath(context.url.pathname);
-  if (protectedRoute && !context.locals.user) return anonymousCrmResponse(context.url.pathname);
+  const dashboardPage = context.url.pathname === "/dashboard" || context.url.pathname === "/dashboard/";
+  if (protectedRoute && !context.locals.user && !dashboardPage) return anonymousCrmResponse(context.url.pathname);
   const response = await next();
   if (protectedRoute) response.headers.set("Cache-Control", "private, no-store");
   return response;

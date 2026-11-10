@@ -257,25 +257,25 @@ No schema or data migration. Roll back dashboard markup, middleware exception, s
 
 #### Automated
 
-- [x] 2.1 Verify the snapshot's selected light/dark values match global.css and that global.css remains unchanged.
+- [x] 2.1 Verify the snapshot's selected light/dark values match global.css and that global.css remains unchanged. — 1ec49b4
 
 #### Manual
 
-- [x] 2.2 Review the token snapshot and confirm it records the approved neutral palette and its source.
+- [x] 2.2 Review the token snapshot and confirm it records the approved neutral palette and its source. — 1ec49b4
 
 ### Phase 3: Dashboard and entry flow
 
 #### Automated
 
-- [ ] 3.1 `npm.cmd run build` and `npm.cmd run lint` pass after dashboard and routing changes.
-- [ ] 3.2 `npm.cmd run test:contracts:unit` passes, including protected root, descendant, and prefix-collision coverage.
-- [ ] 3.3 A dashboard source scan reports zero hardcoded-value matches across dashboard.astro and DashboardView.astro.
-- [ ] 3.4 Local anonymous HTTP checks confirm styled dashboard 401, private/no-store, sign-in link, no identity disclosure, and unchanged contract/API denial responses.
-- [ ] 3.5 Local authenticated `npm.cmd run smoke` passes with sign-in Location `/dashboard`, session refresh success, signout Location `/`, and post-signout dashboard 401.
+- [x] 3.1 `npm.cmd run build` and `npm.cmd run lint` pass after dashboard and routing changes.
+- [x] 3.2 `npm.cmd run test:contracts:unit` passes, including protected root, descendant, and prefix-collision coverage.
+- [x] 3.3 A dashboard source scan reports zero hardcoded-value matches across dashboard.astro and DashboardView.astro.
+- [x] 3.4 Local anonymous HTTP checks confirm styled dashboard 401, private/no-store, sign-in link, no identity disclosure, and unchanged contract/API denial responses.
+- [x] 3.5 Local authenticated `npm.cmd run smoke` passes with sign-in Location `/dashboard`, session refresh success, signout Location `/`, and post-signout dashboard 401.
 
 #### Manual
 
-- [ ] 3.6 Review authenticated and anonymous dashboard screenshots at 1280px and 390px widths and confirm hierarchy, long-email wrapping, and usable navigation.
+- [x] 3.6 Review authenticated and anonymous dashboard screenshots at 1280px and 390px widths and confirm hierarchy, long-email wrapping, and usable navigation.
 
 ### Phase 4: States and guardrails
 

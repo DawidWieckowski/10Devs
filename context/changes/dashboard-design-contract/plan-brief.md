@@ -19,7 +19,7 @@ Users see neutral, responsive surfaces, their identity, a primary Open contracts
 
 | Decision | Choice | Why | Source |
 | --- | --- | --- | --- |
-| Palette | Retain existing neutral light/dark values | Reuse the current contract and limit shared impact | Plan |
+| Palette | Retain existing neutral values; dashboard defaults to dark | Reuse the current contract and limit shared impact | Plan |
 | Login destination | Successful sign-in redirects to `/dashboard` | Make dashboard the immediate entry view | Plan |
 | Native actions | Keep navigation and signout native | Avoid adding client pending/error state | Plan |
 | Anonymous entry | Style dashboard 401; preserve cache and API semantics | Improve presentation without weakening access control | Research / Plan |

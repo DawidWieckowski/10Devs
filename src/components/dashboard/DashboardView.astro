@@ -1,0 +1,43 @@
+---
+import { buttonVariants } from "@/components/ui/button";
+
+type Props = { state: "authenticated"; email: string } | { state: "anonymous" };
+
+const props = Astro.props;
+---
+
+<main
+  class="dark bg-background text-foreground min-h-screen px-4 py-12 sm:px-6 sm:py-20"
+  data-dashboard-state={props.state}
+>
+  <section class="bg-card text-card-foreground border-border mx-auto w-full max-w-2xl rounded-xl border p-6 shadow-sm sm:p-10">
+    <p class="text-muted-foreground text-sm font-medium">Insurance workspace</p>
+    {props.state === "authenticated" ? (
+      <>
+        <h1 class="mt-2 text-3xl font-semibold tracking-tight">Dashboard</h1>
+        <p class="text-muted-foreground mt-4 text-sm leading-6">
+          Signed in as <span class="text-foreground font-medium break-all">{props.email}</span>
+        </p>
+        <p class="text-muted-foreground mt-2 leading-6">Open your contracts to continue managing customer policies.</p>
+        <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
+          <a href="/contracts" class={buttonVariants({ className: "w-full sm:w-auto" })}>
+            Open contracts
+          </a>
+          <form method="POST" action="/api/auth/signout">
+            <button type="submit" class={buttonVariants({ variant: "outline", className: "w-full sm:w-auto" })}>
+              Sign out
+            </button>
+          </form>
+        </div>
+      </>
+    ) : (
+      <>
+        <h1 class="mt-2 text-3xl font-semibold tracking-tight">Sign in required</h1>
+        <p class="text-muted-foreground mt-4 leading-6">Sign in to access your dashboard and insurance contracts.</p>
+        <a href="/auth/signin" class={buttonVariants({ className: "mt-8 w-full sm:w-auto" })}>
+          Sign in
+        </a>
+      </>
+    )}
+  </section>
+</main>
