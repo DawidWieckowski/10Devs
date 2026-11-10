@@ -90,3 +90,9 @@ The former user-supplied baseline screenshot was removed from published history 
 ### Approved phase-one screenshot waiver
 
 On 2026-11-10, the user explicitly requested: "waive phase 1 screenshots". This supersedes the pending exact-width capture requirement for phase 1. Criterion 1.3 is accepted by waiver, not by verified viewport captures. The supplied baseline image remains preserved. Later visual-phase screenshot and state gates remain required.
+
+## Phase 2: Token values
+
+The snapshot in `token-values.css` retains 13 selected root declarations and 12 dark overrides from `src/styles/global.css` at revision `1820296ff29c7022c78a089df6ec539a039ee8db`. Dark radius inherits the root value; no override was invented. The parent compared all 25 declarations exactly and verified the runtime source SHA-256 remained `25ED6D7360F977B3A274F9E125105B86833A5201EF1DE5CABFF8BADDEE0F0625`. Gate: PASS. No product source or dependency changed. Manual palette/provenance review remains pending (criterion 2.2).
+
+Phase 2 manual review: the user replied "approve" to the token palette/provenance review request. Criterion 2.2 is confirmed.

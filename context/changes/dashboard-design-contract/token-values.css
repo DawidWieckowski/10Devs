@@ -1,0 +1,45 @@
+/*
+ * Dashboard neutral token snapshot, recorded 2026-11-10.
+ * Documentation only: this file is not imported by the application.
+ * Runtime source: src/styles/global.css.
+ * Source revision: 1820296ff29c7022c78a089df6ec539a039ee8db.
+ * Retain the existing Tailwind spacing and typography scales and published radius
+ * aliases. This snapshot introduces no custom dimensions or runtime overrides.
+ */
+
+/* Light values copied from src/styles/global.css :root at the revision above. */
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0);
+  --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0);
+  --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0);
+  --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0);
+  --muted-foreground: oklch(0.556 0 0);
+  --border: oklch(0.922 0 0);
+  --ring: oklch(0.708 0 0);
+}
+
+/*
+ * Dark overrides copied from src/styles/global.css .dark at the revision above.
+ * Radius remains 0.625rem through inheritance from :root; the source declares no
+ * dark radius override, so none is added here.
+ */
+.dark {
+  --background: oklch(0.145 0 0);
+  --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0);
+  --card-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0);
+  --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0);
+  --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0);
+  --muted-foreground: oklch(0.708 0 0);
+  --border: oklch(1 0 0 / 10%);
+  --ring: oklch(0.556 0 0);
+}
