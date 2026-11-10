@@ -1,10 +1,10 @@
 ---
 change_id: save-insurance-contract
 title: Save insurance contract
-status: impl_reviewed
+status: archived
 created: 2026-10-29
-updated: 2026-10-30
-archived_at: null
+updated: 2026-11-10
+archived_at: 2026-11-10T18:58:57Z
 ---
 
 ## Notes
