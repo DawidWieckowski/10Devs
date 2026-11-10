@@ -96,3 +96,35 @@ On 2026-11-10, the user explicitly requested: "waive phase 1 screenshots". This 
 The snapshot in `token-values.css` retains 13 selected root declarations and 12 dark overrides from `src/styles/global.css` at revision `1820296ff29c7022c78a089df6ec539a039ee8db`. Dark radius inherits the root value; no override was invented. The parent compared all 25 declarations exactly and verified the runtime source SHA-256 remained `25ED6D7360F977B3A274F9E125105B86833A5201EF1DE5CABFF8BADDEE0F0625`. Gate: PASS. No product source or dependency changed. Manual palette/provenance review remains pending (criterion 2.2).
 
 Phase 2 manual review: the user replied "approve" to the token palette/provenance review request. Criterion 2.2 is confirmed.
+
+## Phase 3: Dashboard and entry flow
+
+Implemented shared DashboardView with neutral semantic tokens and existing buttonVariants for native links and submit controls. The exact dashboard page now renders a styled anonymous branch with status 401; other protected paths retain shared denial. Successful sign-in redirects to `/dashboard`; failed-login and signout destinations remain unchanged. Layout draft lifecycle and global token values were not edited.
+
+### Automated evidence
+
+- Build: PASS, exit 0, Cloudflare server build completed.
+- Lint: PASS after formatting corrections; 0 errors and 3 existing-pattern class-expression warnings on the new presentation component.
+- Contract unit checks: PASS, 17 tests, 0 failures.
+- Scoped dashboard/page scan: PASS, 0 hardcoded-value matches (baseline 14).
+- Local preview: `http://127.0.0.1:4322`, Wrangler local mode with `.dev.vars.contract-local`. Its provider URL and key matched the running loopback Supabase stack. The existing server on port 4321 and its runtime configuration were not rebound.
+- Local identity preflight: authenticated the fixture directly with local Supabase, then verified the preview dashboard rendered that same user UUID. Credentials, tokens, and UUID are omitted from this document.
+- Local authenticated smoke: PASS, all 14 checks, including success Location `/dashboard`, session refresh, signout Location `/`, anonymous dashboard/trailing-slash 401, cache policy, and protected descendants.
+- Anonymous checks explicitly confirmed `/contracts` HTML 401 and `/api/contracts` JSON 401 remain intact.
+- Deliberate-break gate: PASS. Temporarily changed the page's anonymous status from 401 to 200; anonymous smoke failed on both dashboard forms. Restored the exact staged source unconditionally and reran anonymous smoke successfully. The break was never staged.
+
+The added empty-user-ID assertion initially expected an explicit empty quoted value. Astro serializes it as a bare empty data attribute. The assertion now recognizes those equivalent empty representations and rejects nonempty values.
+
+### Review and remaining evidence
+
+Read-only review found no critical or important source issues. It suggested the explicit anonymous user-ID assertion, which was added. Source changes use buttonVariants directly, avoiding unverified Astro/React asChild integration. The implementation used literal PowerShell writes because apply_patch rejected the workspace reparse point.
+
+CUA retry still failed with `trusted Node process exited unexpectedly`. Phase 3 desktop 1280px and mobile 390px screenshots, long-email wrapping, hierarchy, and navigation review remain pending under criterion 3.6. The phase 1 screenshot waiver does not apply to this phase. No phase 3 completion or commit is claimed.
+
+### Approved visual correction
+
+The user approved restoring a dark dashboard after reviewing the white default. DashboardView now activates the existing `.dark` token overrides on its own surface for authenticated and anonymous presentation. Runtime token values remain unchanged. This selects the existing neutral dark palette; it does not restore the former cosmic gradient or purple literal styles. Phase 3 screenshot review remains pending.
+
+Phase 3 acceptance: the user explicitly approved the phase 3 changes after the dark-dashboard correction. Manual acceptance is recorded; exact-width screenshot artifacts are still absent and are not claimed as captured. The final dark correction rebuilt successfully after stopping the separate preview that had locked dist/client. The running dashboard HTML includes its dark token scope. Phase 4 retains the screenshot/state gate.
+
+Phase 3 screenshot waiver: the user explicitly approved the commit and waived missing 1280px/390px screenshot evidence for this phase. Criterion 3.6 is accepted by waiver, not by captured evidence. Phase 4 screenshot/state gates remain required.
