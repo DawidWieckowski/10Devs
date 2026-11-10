@@ -246,22 +246,22 @@ No schema or data migration. Roll back dashboard markup, middleware exception, s
 
 #### Automated
 
-- [x] 1.1 Record the dashboard scan baseline and local anonymous HTTP 401 with a sign-in link in verification.md.
-- [x] 1.2 Confirm existing renderer, token path, Button and buttonVariants exports, and baseline `npm.cmd run build` result in verification.md.
+- [x] 1.1 Record the dashboard scan baseline and local anonymous HTTP 401 with a sign-in link in verification.md. — 1820296
+- [x] 1.2 Confirm existing renderer, token path, Button and buttonVariants exports, and baseline `npm.cmd run build` result in verification.md. — 1820296
 
 #### Manual
 
-- [x] 1.3 Capture the current authenticated dashboard at 1280px and 390px widths, or record the blocker and keep this criterion pending.
+- [x] 1.3 Capture the current authenticated dashboard at 1280px and 390px widths, or record the blocker and keep this criterion pending. — 1820296
 
 ### Phase 2: Token values
 
 #### Automated
 
-- [ ] 2.1 Verify the snapshot's selected light/dark values match global.css and that global.css remains unchanged.
+- [x] 2.1 Verify the snapshot's selected light/dark values match global.css and that global.css remains unchanged.
 
 #### Manual
 
-- [ ] 2.2 Review the token snapshot and confirm it records the approved neutral palette and its source.
+- [x] 2.2 Review the token snapshot and confirm it records the approved neutral palette and its source.
 
 ### Phase 3: Dashboard and entry flow
 
