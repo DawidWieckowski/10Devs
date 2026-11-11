@@ -169,11 +169,11 @@ Use additive migrations and preserve existing data; do not edit archived artifac
 
 #### Automated
 
-- [x] 3.1 Scheduled processing and all regression tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [x] 3.2 Actual built scheduled-event and access smoke pass locally: `npm.cmd run smoke:invoices`, `npm.cmd run smoke`, and `npm.cmd run smoke:contracts`.
-- [x] 3.3 Final build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
+- [x] 3.1 Scheduled processing and all regression tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`. — fa4ac17
+- [x] 3.2 Actual built scheduled-event and access smoke pass locally: `npm.cmd run smoke:invoices`, `npm.cmd run smoke`, and `npm.cmd run smoke:contracts`. — fa4ac17
+- [x] 3.3 Final build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`. — fa4ac17
 
 #### Manual
 
-- [x] 3.4 Invoke the local due event for an existing and a future-start contract; each receives one first invoice and retries add none.
-- [x] 3.5 Review rollout guide: first-only scope, backfill, scheduler-only secrets and data-preserving rollback are explicit.
+- [x] 3.4 Invoke the local due event for an existing and a future-start contract; each receives one first invoice and retries add none. — fa4ac17
+- [x] 3.5 Review rollout guide: first-only scope, backfill, scheduler-only secrets and data-preserving rollback are explicit. — fa4ac17
