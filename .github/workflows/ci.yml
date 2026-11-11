@@ -53,11 +53,19 @@ jobs:
           printf 'SUPABASE_URL=%s\nSUPABASE_KEY=%s\n' "$API_URL" "$ANON_KEY" > .env
           cp .env .dev.vars
           SUPABASE_URL="$API_URL" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" node scripts/seed-local-smoke.mjs
+      - name: Run invoice scheduling, snapshots, and persistence tests
+        run: |
+          source supabase.env
+          INVOICE_TEST_DISPOSABLE=1 SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" npm run test:invoices
       - name: Run contract validation, route, draft, and persistence tests
         run: |
           source supabase.env
           SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" npm run test:contracts
       - run: npm run build
+      - name: Verify actual built scheduled events on the disposable stack
+        run: |
+          source supabase.env
+          INVOICE_SMOKE_DISPOSABLE=1 SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" npm run smoke:invoices
       - name: Verify production preview with both employees
         run: |
           source supabase.env

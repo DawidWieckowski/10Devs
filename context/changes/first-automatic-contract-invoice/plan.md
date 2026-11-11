@@ -156,24 +156,24 @@ Use additive migrations and preserve existing data; do not edit archived artifac
 
 #### Automated
 
-- [x] 2.1 Build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
-- [x] 2.2 Invoice and contract tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [x] 2.3 Local access and contract smoke pass: `npm.cmd run smoke` and `npm.cmd run smoke:contracts`.
+- [x] 2.1 Build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`. — 7c0f9a9
+- [x] 2.2 Invoice and contract tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`. — 7c0f9a9
+- [x] 2.3 Local access and contract smoke pass: `npm.cmd run smoke` and `npm.cmd run smoke:contracts`. — 7c0f9a9
 
 #### Manual
 
-- [x] 2.4 Save and reopen an already-due contract: one correct first invoice is visible to both employees.
-- [x] 2.5 Save a future-start contract: no invoice exists early and the due date is clear.
+- [x] 2.4 Save and reopen an already-due contract: one correct first invoice is visible to both employees. — 7c0f9a9
+- [x] 2.5 Save a future-start contract: no invoice exists early and the due date is clear. — 7c0f9a9
 
 ### Phase 3: Schedule and verify due invoices
 
 #### Automated
 
-- [ ] 3.1 Scheduled processing and all regression tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [ ] 3.2 Actual built scheduled-event and access smoke pass locally: `npm.cmd run smoke:invoices`, `npm.cmd run smoke`, and `npm.cmd run smoke:contracts`.
-- [ ] 3.3 Final build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
+- [x] 3.1 Scheduled processing and all regression tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
+- [x] 3.2 Actual built scheduled-event and access smoke pass locally: `npm.cmd run smoke:invoices`, `npm.cmd run smoke`, and `npm.cmd run smoke:contracts`.
+- [x] 3.3 Final build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
 
 #### Manual
 
-- [ ] 3.4 Invoke the local due event for an existing and a future-start contract; each receives one first invoice and retries add none.
-- [ ] 3.5 Review rollout guide: first-only scope, backfill, scheduler-only secrets and data-preserving rollback are explicit.
+- [x] 3.4 Invoke the local due event for an existing and a future-start contract; each receives one first invoice and retries add none.
+- [x] 3.5 Review rollout guide: first-only scope, backfill, scheduler-only secrets and data-preserving rollback are explicit.
