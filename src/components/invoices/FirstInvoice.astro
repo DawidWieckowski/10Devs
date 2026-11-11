@@ -1,0 +1,43 @@
+---
+import { invoiceEntries, type FirstInvoiceState } from "@/lib/invoices/presentation";
+interface Props {
+  state: FirstInvoiceState;
+}
+const { state } = Astro.props;
+---
+
+<section
+  class="dark mt-8 rounded-lg border border-border bg-card p-5 text-card-foreground"
+  aria-labelledby="first-invoice-heading"
+  data-invoice-state={state.kind}
+>
+  <h2 id="first-invoice-heading" class="mb-4 text-2xl font-semibold">
+    First invoice
+  </h2>
+  {state.kind === "ready" ? (
+    <>
+      <p class="mb-4 text-sm text-muted-foreground">
+        Saved invoice snapshot. These details are retained independently of the contract.
+      </p>
+      <dl class="divide-y divide-border" data-invoice-id={state.invoice.id}>
+        {invoiceEntries(state.invoice).map(([label, value]) => (
+          <div class="grid gap-1 py-3 sm:grid-cols-2">
+            <dt class="font-semibold">{label}</dt>
+            <dd class="break-words whitespace-pre-wrap">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
+  ) : state.kind === "pending" ? (
+    <p>
+      No invoice yet. The first invoice is due on <time datetime={state.dueDate}>{state.dueDate}</time> (Europe/Warsaw).
+    </p>
+  ) : state.kind === "missing" ? (
+    <p role="alert">
+      The first invoice is due, but no saved invoice was found. Invoice generation is pending. Refresh later; do not
+      create another contract.
+    </p>
+  ) : (
+    <p role="alert">Invoice information is unavailable. The contract remains saved. Refresh to try again.</p>
+  )}
+</section>
