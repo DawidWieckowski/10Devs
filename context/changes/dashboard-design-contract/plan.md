@@ -171,15 +171,15 @@ Demonstrate the state contract, establish the visual gate, and prevent renewed l
 
 The seven-state matrix is fixed for the approved native-action scope:
 
-| State | Gate |
-| --- | --- |
-| default | Show signed-in and anonymous views in both token themes. |
-| hover | Demonstrate token-driven hover on the primary link, signout, and anonymous sign-in action. |
-| focus-visible | Keyboard-tab through applicable controls; show the ring, accessible names, and logical order. |
-| disabled | N/A: these native actions have no application disabled state. |
-| error | N/A for in-place dashboard action errors: native signout has no retained error branch; anonymous 401 is demonstrated separately. |
-| empty | N/A: this view displays identity/navigation and loads no record collection. |
-| loading | N/A: no client fetch or application pending state; browser navigation remains native. |
+| State         | Gate                                                                                                                             |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| default       | Show signed-in and anonymous views in both token themes.                                                                         |
+| hover         | Demonstrate token-driven hover on the primary link, signout, and anonymous sign-in action.                                       |
+| focus-visible | Keyboard-tab through applicable controls; show the ring, accessible names, and logical order.                                    |
+| disabled      | N/A: these native actions have no application disabled state.                                                                    |
+| error         | N/A for in-place dashboard action errors: native signout has no retained error branch; anonymous 401 is demonstrated separately. |
+| empty         | N/A: this view displays identity/navigation and loads no record collection.                                                      |
+| loading       | N/A: no client fetch or application pending state; browser navigation remains native.                                            |
 
 #### 2. Persistent rule and check
 
@@ -267,27 +267,26 @@ No schema or data migration. Roll back dashboard markup, middleware exception, s
 
 #### Automated
 
-- [x] 3.1 `npm.cmd run build` and `npm.cmd run lint` pass after dashboard and routing changes.
-- [x] 3.2 `npm.cmd run test:contracts:unit` passes, including protected root, descendant, and prefix-collision coverage.
-- [x] 3.3 A dashboard source scan reports zero hardcoded-value matches across dashboard.astro and DashboardView.astro.
-- [x] 3.4 Local anonymous HTTP checks confirm styled dashboard 401, private/no-store, sign-in link, no identity disclosure, and unchanged contract/API denial responses.
-- [x] 3.5 Local authenticated `npm.cmd run smoke` passes with sign-in Location `/dashboard`, session refresh success, signout Location `/`, and post-signout dashboard 401.
+- [x] 3.1 `npm.cmd run build` and `npm.cmd run lint` pass after dashboard and routing changes. — 3f9e2a6
+- [x] 3.2 `npm.cmd run test:contracts:unit` passes, including protected root, descendant, and prefix-collision coverage. — 3f9e2a6
+- [x] 3.3 A dashboard source scan reports zero hardcoded-value matches across dashboard.astro and DashboardView.astro. — 3f9e2a6
+- [x] 3.4 Local anonymous HTTP checks confirm styled dashboard 401, private/no-store, sign-in link, no identity disclosure, and unchanged contract/API denial responses. — 3f9e2a6
+- [x] 3.5 Local authenticated `npm.cmd run smoke` passes with sign-in Location `/dashboard`, session refresh success, signout Location `/`, and post-signout dashboard 401. — 3f9e2a6
 
 #### Manual
 
-- [x] 3.6 Review authenticated and anonymous dashboard screenshots at 1280px and 390px widths and confirm hierarchy, long-email wrapping, and usable navigation.
+- [x] 3.6 Review authenticated and anonymous dashboard screenshots at 1280px and 390px widths and confirm hierarchy, long-email wrapping, and usable navigation. — 3f9e2a6
 
 ### Phase 4: States and guardrails
 
 #### Automated
 
-- [ ] 4.1 `npm.cmd run check:dashboard-ui` passes for scoped files and rejects a temporary literal-colour fixture.
-- [ ] 4.2 `npm.cmd run lint`, `npm.cmd run build`, and `npm.cmd run test:contracts:unit` pass with the guard integrated.
-- [ ] 4.3 Production preview returns 404 for `/dev/dashboard-ui`; development preview uses fictional data and cannot submit real signout requests.
+- [x] 4.1 `npm.cmd run check:dashboard-ui` passes for scoped files and rejects a temporary literal-colour fixture.
+- [x] 4.2 `npm.cmd run lint`, `npm.cmd run build`, and `npm.cmd run test:contracts:unit` pass with the guard integrated.
+- [x] 4.3 Production preview returns 404 for `/dev/dashboard-ui`; development preview uses fictional data and cannot submit real signout requests.
 
 #### Manual
 
-- [ ] 4.4 Review desktop 1280px and mobile 390px screenshots of the kitchen sink in light and dark tokens, including default, hover, focus-visible, and the four justified N/A states.
-- [ ] 4.5 Verify keyboard order, visible focus, accessible names, and readable text/control/focus contrast in both token themes, documenting measurements in verification.md.
-- [ ] 4.6 Confirm production dashboard navigation and signout still work with native behavior and submit the change for `/10x-impl-review` with screenshot evidence.
-
+- [x] 4.4 Review desktop 1280px and mobile 390px screenshots of the kitchen sink in light and dark tokens, including default, hover, focus-visible, and the four justified N/A states.
+- [x] 4.5 Verify keyboard order, visible focus, accessible names, and readable text/control/focus contrast in both token themes, documenting measurements in verification.md.
+- [x] 4.6 Confirm production dashboard navigation and signout still work with native behavior and submit the change for `/10x-impl-review` with screenshot evidence.

@@ -1,7 +1,7 @@
 ---
 change_id: dashboard-design-contract
 title: Dashboard design contract
-status: implementing
+status: impl_reviewed
 created: 2026-11-10
 updated: 2026-11-10
 archived_at: null

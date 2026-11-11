@@ -61,16 +61,15 @@ If browser access remains blocked, keep Progress criterion 1.3 pending. Do not s
 
 ### Phase-one gate ledger
 
-| Gate | Evidence state |
-| --- | --- |
-| Fresh dashboard regex scan | PASS: 14 occurrences across 7 lines; parent gate |
-| Fresh local anonymous HTTP 401 and sign-in link | PASS: 401, private/no-store, link present; parent gate |
-| Renderer, token path, and shared exports | Confirmed by source inspection above |
-| Baseline build | PASS: exit 0, Cloudflare server build 5.08 seconds; parent gate |
-| Authenticated desktop/mobile screenshots | BLOCKED: current CUA retry failed; criterion 1.3 pending |
+| Gate                                            | Evidence state                                                  |
+| ----------------------------------------------- | --------------------------------------------------------------- |
+| Fresh dashboard regex scan                      | PASS: 14 occurrences across 7 lines; parent gate                |
+| Fresh local anonymous HTTP 401 and sign-in link | PASS: 401, private/no-store, link present; parent gate          |
+| Renderer, token path, and shared exports        | Confirmed by source inspection above                            |
+| Baseline build                                  | PASS: exit 0, Cloudflare server build 5.08 seconds; parent gate |
+| Authenticated desktop/mobile screenshots        | BLOCKED: current CUA retry failed; criterion 1.3 pending        |
 
 No `context/foundation/lessons.md` file was present during this source inspection. Progress checkboxes, lifecycle metadata, gates, staging, and commits remain owned by the primary agent.
-
 
 ### Additional parent gate results
 
@@ -128,3 +127,34 @@ The user approved restoring a dark dashboard after reviewing the white default. 
 Phase 3 acceptance: the user explicitly approved the phase 3 changes after the dark-dashboard correction. Manual acceptance is recorded; exact-width screenshot artifacts are still absent and are not claimed as captured. The final dark correction rebuilt successfully after stopping the separate preview that had locked dist/client. The running dashboard HTML includes its dark token scope. Phase 4 retains the screenshot/state gate.
 
 Phase 3 screenshot waiver: the user explicitly approved the commit and waived missing 1280px/390px screenshot evidence for this phase. Criterion 3.6 is accepted by waiver, not by captured evidence. Phase 4 screenshot/state gates remain required.
+
+## Phase 4: States and guardrails
+
+Implemented a development-only `/dev/dashboard-ui` kitchen sink using the shared presentation component, explicit light/dark theme inputs, fictional long identity, safe fragment links, and non-submitting preview buttons. Production defaults dark. Added a dependency-free scoped scanner with stdin fixture support; lint and pre-commit invoke it while retaining lint-staged. Appended Dashboard UI contract guidance outside AGENTS.md's managed block, preserving its preexisting edits.
+
+### Automated gates
+
+- Scoped scan: PASS, zero matches across three files. A temporary bg-red-500 stdin fixture failed with exit 1 as expected; no violation was persisted.
+- Lint: PASS, exit 0. Initial preview top-level return exposed an Astro/TypeScript ESLint parser failure. Replaced it with a DEV-only markup guard and status 404; no lint rule was relaxed.
+- Build: PASS on the final guarded preview and focus treatment.
+- Contract unit checks: PASS, 17 tests, zero failures.
+- Final local production preview: `/dev/dashboard-ui` returned 404 and contained no fictional identity, dashboard preview attributes, or state matrix.
+- Final local authenticated smoke: PASS, all 14 checks; native sign-in/session/refresh/signout and anonymous denial remain intact. Provider configuration remains unchanged; the separate port 4322 preview uses the verified loopback binding.
+- Preview activation: all six controls activated without navigation; no forms or real signout action exist in the preview. Fictional identity was present.
+- Read-only source review: no critical, important, or minor findings requiring changes. A follow-up review confirmed the guarded-render delta does not expose preview content in production.
+
+### Visual and keyboard evidence
+
+The CUA tool remained unavailable. An isolated headless Chrome profile with a temporary dependency-free CDP harness recovered browser verification. No screenshot runner or package was installed. Captures use CSS viewport widths 1280px and 390px at device scale factor 1. The development toolbar was masked so it does not obscure the subject.
+
+Evidence in `screenshots/`: `phase4-1280-default.png`, `phase4-1280-hover.png`, `phase4-1280-focus.png`, and the corresponding `phase4-390-*` images. Hover/focus comparison captures force the applicable pseudo-state simultaneously for review; separate actual Tab-key traversal verified six controls receive focus-visible in logical DOM order at each width. DOM summaries are saved as `phase4-1280-dom.json` and `phase4-390-dom.json`. Neither width had horizontal document overflow; visual inspection confirmed long identity wrapping on mobile.
+
+The matrix demonstrates authenticated and anonymous default states, hover, and focus in both token themes. Disabled, in-place error, collection-empty, and loading remain N/A for the approved native-action scope; reasons are rendered in the preview.
+
+### Contrast and focus correction
+
+Browser-computed sRGB contrast measurements are in `screenshots/phase4-contrast.json`. Minimum inspected text contrast is 4.74:1. Shared half-opacity ring contrast alone measured 1.55:1 in light and 1.86:1 in dark against the surrounding card. Added a dashboard-scoped two-pixel focus outline using the existing foreground token, retaining the ring and unchanged shared values. The outline measures 19.80:1 in light and 17.18:1 in dark. Final measurements used actual focused controls with settled transitions; all six reported focus-visible. No global palette values changed.
+
+Parent visual inspection found clear hierarchy, readable controls, mobile wrapping, and visible focus outlines. Manual criteria 4.4–4.6 remain pending user confirmation and final implementation-review handoff; no phase 4 completion or commit is claimed yet. Earlier phase screenshot waivers do not replace this evidence.
+
+Phase 4 manual acceptance: the user explicitly replied "approve phase 4" after receiving the desktop/mobile screenshots, contrast results, and live preview link. Criteria 4.4 and 4.5 are accepted. Native-flow smoke remains passing; final `/10x-impl-review` has been initiated with the saved screenshot evidence for criterion 4.6.
