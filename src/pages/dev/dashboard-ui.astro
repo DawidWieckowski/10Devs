@@ -1,0 +1,96 @@
+---
+import "@/styles/global.css";
+import DashboardView from "@/components/dashboard/DashboardView.astro";
+
+const previewEnabled = import.meta.env.DEV;
+if (!previewEnabled) Astro.response.status = 404;
+Astro.response.headers.set("Cache-Control", "no-store");
+const themes = ["light", "dark"] as const;
+const fictionalEmail = "alexandra.long-example.employee@fictional-insurance.example";
+---
+
+<!doctype html>
+{previewEnabled && (
+  <html lang="en">
+    <head>
+      <meta charset="UTF-8" />
+      <meta name="viewport" content="width=device-width" />
+      <title>Dashboard UI state preview</title>
+    </head>
+    <body class="bg-background text-foreground">
+      <main class="mx-auto max-w-7xl space-y-8 px-4 py-8 sm:px-6">
+        <header class="space-y-3">
+          <h1 class="text-3xl font-semibold tracking-tight">Dashboard UI state preview</h1>
+          <p class="text-muted-foreground">
+            Development only. Identity is fictional; preview actions cannot sign out or leave this page.
+          </p>
+          <p class="text-muted-foreground">
+            Review at 1280px and 390px widths. Hover each action, then use Tab to inspect its focus ring.
+          </p>
+        </header>
+        <section aria-labelledby="state-matrix" class="border-border rounded-xl border p-4 sm:p-6">
+          <h2 id="state-matrix" class="text-xl font-semibold">
+            Seven-state matrix
+          </h2>
+          <dl class="mt-4 space-y-3 text-sm">
+            <div>
+              <dt class="font-semibold">Default</dt>
+              <dd class="text-muted-foreground">Authenticated and anonymous views below, in both token themes.</dd>
+            </div>
+            <div>
+              <dt class="font-semibold">Hover</dt>
+              <dd class="text-muted-foreground">
+                Hover Open contracts, Sign out, and Sign in; each uses shared token-driven styles.
+              </dd>
+            </div>
+            <div>
+              <dt class="font-semibold">Focus-visible</dt>
+              <dd class="text-muted-foreground">
+                Tab through each control; verify the shared ring and a logical order.
+              </dd>
+            </div>
+            <div>
+              <dt class="font-semibold">Disabled — N/A</dt>
+              <dd class="text-muted-foreground">The approved native actions have no application disabled state.</dd>
+            </div>
+            <div>
+              <dt class="font-semibold">Error — N/A</dt>
+              <dd class="text-muted-foreground">
+                Native signout has no in-place error branch. The anonymous entry presentation is shown separately.
+              </dd>
+            </div>
+            <div>
+              <dt class="font-semibold">Empty — N/A</dt>
+              <dd class="text-muted-foreground">
+                This view displays identity and navigation; it loads no record collection.
+              </dd>
+            </div>
+            <div>
+              <dt class="font-semibold">Loading — N/A</dt>
+              <dd class="text-muted-foreground">
+                There is no client fetch or application pending state; navigation remains native.
+              </dd>
+            </div>
+          </dl>
+        </section>
+        <p id="preview-actions" role="status" class="text-muted-foreground text-sm">
+          Preview controls are safe to activate. They do not send requests.
+        </p>
+        {themes.map((theme) => (
+          <section aria-label={`${theme} token theme`} class="space-y-4">
+            <h2 class="text-2xl font-semibold capitalize">{theme} token theme</h2>
+            <div class="grid gap-4 lg:grid-cols-2">
+              <DashboardView state="authenticated" email={fictionalEmail} theme={theme} preview />
+              <DashboardView state="anonymous" theme={theme} preview />
+            </div>
+          </section>
+        ))}
+      </main>
+      <script>
+        document.querySelectorAll<HTMLAnchorElement>("[data-dashboard-preview] a").forEach((link) => {
+          link.addEventListener("click", (event) => event.preventDefault());
+        });
+      </script>
+    </body>
+  </html>
+)}

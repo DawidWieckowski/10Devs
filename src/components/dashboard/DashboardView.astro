@@ -1,14 +1,30 @@
 ---
 import { buttonVariants } from "@/components/ui/button";
 
-type Props = { state: "authenticated"; email: string } | { state: "anonymous" };
+type Props = ({ state: "authenticated"; email: string } | { state: "anonymous" }) & {
+  theme?: "light" | "dark";
+  preview?: boolean;
+};
 
 const props = Astro.props;
+const theme = props.theme ?? "dark";
+const preview = props.preview ?? false;
+const focusClasses =
+  "focus-visible:outline-solid focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground";
+const Container = preview ? "section" : "main";
+const contractsHref = preview ? "#preview-actions" : "/contracts";
+const signInHref = preview ? "#preview-actions" : "/auth/signin";
 ---
 
-<main
-  class="dark bg-background text-foreground min-h-screen px-4 py-12 sm:px-6 sm:py-20"
+<Container
+  class:list={[
+    "bg-background text-foreground",
+    theme === "dark" && "dark",
+    preview ? "px-4 py-8" : "min-h-screen px-4 py-12 sm:px-6 sm:py-20",
+  ]}
   data-dashboard-state={props.state}
+  data-dashboard-theme={theme}
+  data-dashboard-preview={preview ? "true" : undefined}
 >
   <section class="bg-card text-card-foreground border-border mx-auto w-full max-w-2xl rounded-xl border p-6 shadow-sm sm:p-10">
     <p class="text-muted-foreground text-sm font-medium">Insurance workspace</p>
@@ -20,24 +36,36 @@ const props = Astro.props;
         </p>
         <p class="text-muted-foreground mt-2 leading-6">Open your contracts to continue managing customer policies.</p>
         <div class="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
-          <a href="/contracts" class={buttonVariants({ className: "w-full sm:w-auto" })}>
+          <a href={contractsHref} class:list={[buttonVariants({ className: `w-full sm:w-auto ${focusClasses}` })]}>
             Open contracts
           </a>
-          <form method="POST" action="/api/auth/signout">
-            <button type="submit" class={buttonVariants({ variant: "outline", className: "w-full sm:w-auto" })}>
+          {preview ? (
+            <button
+              type="button"
+              class:list={[buttonVariants({ variant: "outline", className: `w-full sm:w-auto ${focusClasses}` })]}
+            >
               Sign out
             </button>
-          </form>
+          ) : (
+            <form method="POST" action="/api/auth/signout">
+              <button
+                type="submit"
+                class:list={[buttonVariants({ variant: "outline", className: `w-full sm:w-auto ${focusClasses}` })]}
+              >
+                Sign out
+              </button>
+            </form>
+          )}
         </div>
       </>
     ) : (
       <>
         <h1 class="mt-2 text-3xl font-semibold tracking-tight">Sign in required</h1>
         <p class="text-muted-foreground mt-4 leading-6">Sign in to access your dashboard and insurance contracts.</p>
-        <a href="/auth/signin" class={buttonVariants({ className: "mt-8 w-full sm:w-auto" })}>
+        <a href={signInHref} class:list={[buttonVariants({ className: `mt-8 w-full sm:w-auto ${focusClasses}` })]}>
           Sign in
         </a>
       </>
     )}
   </section>
-</main>
+</Container>

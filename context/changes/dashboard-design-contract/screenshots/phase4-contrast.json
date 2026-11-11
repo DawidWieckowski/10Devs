@@ -1,0 +1,162 @@
+[
+  {
+    "theme": "light",
+    "text": "Insurance workspace",
+    "textRatio": 4.741667181590045,
+    "focusVisible": null,
+    "outline": null,
+    "outlineRatio": null
+  },
+  {
+    "theme": "light",
+    "text": "Dashboard",
+    "textRatio": 19.79814571052481,
+    "focusVisible": null,
+    "outline": null,
+    "outlineRatio": null
+  },
+  {
+    "theme": "light",
+    "text": "Signed in as alexandra.long-example.employee@fictional-insurance.example",
+    "textRatio": 4.741667181590045,
+    "focusVisible": null,
+    "outline": null,
+    "outlineRatio": null
+  },
+  {
+    "theme": "light",
+    "text": "Open your contracts to continue managing customer policies.",
+    "textRatio": 4.741667181590045,
+    "focusVisible": null,
+    "outline": null,
+    "outlineRatio": null
+  },
+  {
+    "theme": "light",
+    "text": "Open contracts",
+    "textRatio": 17.176123405576867,
+    "focusVisible": true,
+    "outline": "oklch(0.145 0 0) solid 2px",
+    "outlineRatio": 19.79814571052481
+  },
+  {
+    "theme": "light",
+    "text": "Sign out",
+    "textRatio": 19.79814571052481,
+    "focusVisible": true,
+    "outline": "oklch(0.145 0 0) solid 2px",
+    "outlineRatio": 19.79814571052481
+  },
+  {
+    "theme": "light",
+    "text": "Insurance workspace",
+    "textRatio": 4.741667181590045,
+    "focusVisible": null,
+    "outline": null,
+    "outlineRatio": null
+  },
+  {
+    "theme": "light",
+    "text": "Sign in required",
+    "textRatio": 19.79814571052481,
+    "focusVisible": null,
+    "outline": null,
+    "outlineRatio": null
+  },
+  {
+    "theme": "light",
+    "text": "Sign in to access your dashboard and insurance contracts.",
+    "textRatio": 4.741667181590045,
+    "focusVisible": null,
+    "outline": null,
+    "outlineRatio": null
+  },
+  {
+    "theme": "light",
+    "text": "Sign in",
+    "textRatio": 17.176123405576867,
+    "focusVisible": true,
+    "outline": "oklch(0.145 0 0) solid 2px",
+    "outlineRatio": 19.79814571052481
+  },
+  {
+    "theme": "dark",
+    "text": "Insurance workspace",
+    "textRatio": 6.938930345767489,
+    "focusVisible": null,
+    "outline": null,
+    "outlineRatio": null
+  },
+  {
+    "theme": "dark",
+    "text": "Dashboard",
+    "textRatio": 17.176123405576867,
+    "focusVisible": null,
+    "outline": null,
+    "outlineRatio": null
+  },
+  {
+    "theme": "dark",
+    "text": "Signed in as alexandra.long-example.employee@fictional-insurance.example",
+    "textRatio": 6.938930345767489,
+    "focusVisible": null,
+    "outline": null,
+    "outlineRatio": null
+  },
+  {
+    "theme": "dark",
+    "text": "Open your contracts to continue managing customer policies.",
+    "textRatio": 6.938930345767489,
+    "focusVisible": null,
+    "outline": null,
+    "outlineRatio": null
+  },
+  {
+    "theme": "dark",
+    "text": "Open contracts",
+    "textRatio": 14.231935591755258,
+    "focusVisible": true,
+    "outline": "oklch(0.985 0 0) solid 2px",
+    "outlineRatio": 17.176123405576867
+  },
+  {
+    "theme": "dark",
+    "text": "Sign out",
+    "textRatio": 15.425584275347111,
+    "focusVisible": true,
+    "outline": "oklch(0.985 0 0) solid 2px",
+    "outlineRatio": 17.176123405576867
+  },
+  {
+    "theme": "dark",
+    "text": "Insurance workspace",
+    "textRatio": 6.938930345767489,
+    "focusVisible": null,
+    "outline": null,
+    "outlineRatio": null
+  },
+  {
+    "theme": "dark",
+    "text": "Sign in required",
+    "textRatio": 17.176123405576867,
+    "focusVisible": null,
+    "outline": null,
+    "outlineRatio": null
+  },
+  {
+    "theme": "dark",
+    "text": "Sign in to access your dashboard and insurance contracts.",
+    "textRatio": 6.938930345767489,
+    "focusVisible": null,
+    "outline": null,
+    "outlineRatio": null
+  },
+  {
+    "theme": "dark",
+    "text": "Sign in",
+    "textRatio": 14.231935591755258,
+    "focusVisible": true,
+    "outline": "oklch(0.985 0 0) solid 2px",
+    "outlineRatio": 17.176123405576867
+  }
+]

@@ -1,1 +1,2 @@
+npm run check:dashboard-ui || exit 1
 npx lint-staged
