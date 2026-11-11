@@ -1,7 +1,7 @@
 ---
 change_id: first-automatic-contract-invoice
 title: First automatic contract invoice
-status: implementing
+status: implemented
 created: 2026-11-11
 updated: 2026-11-11
 archived_at: null
