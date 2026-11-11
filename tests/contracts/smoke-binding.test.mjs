@@ -71,6 +71,18 @@ void test("mutation smoke refuses an app that does not accept the local employee
   } finally {
     if (app.listening) await new Promise((resolve) => app.close(resolve));
     for (const fixture of fixtures) {
+      const contracts = await admin.from("insurance_contracts").select("id").eq("created_by", fixture.id);
+      assert.equal(contracts.error, null);
+      if (contracts.data.length) {
+        const invoices = await admin
+          .from("invoices")
+          .delete()
+          .in(
+            "contract_id",
+            contracts.data.map((row) => row.id),
+          );
+        assert.equal(invoices.error, null);
+      }
       const removed = await admin.from("insurance_contracts").delete().eq("created_by", fixture.id);
       assert.equal(removed.error, null);
       assert.equal((await admin.auth.admin.deleteUser(fixture.id)).error, null);

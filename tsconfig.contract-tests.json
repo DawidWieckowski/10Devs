@@ -10,5 +10,11 @@
     "types": ["node"],
     "noEmitOnError": true
   },
-  "include": ["src/lib/contracts/**/*.ts", "src/types/database.ts", "tests/contracts/**/*.test.ts"]
+  "include": [
+    "src/lib/contracts/**/*.ts",
+    "src/types/database.ts",
+    "tests/contracts/**/*.test.ts",
+    "src/lib/invoices/**/*.ts",
+    "tests/invoices/**/*.test.ts"
+  ]
 }
