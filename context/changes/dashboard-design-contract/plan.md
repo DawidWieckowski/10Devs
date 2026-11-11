@@ -281,12 +281,12 @@ No schema or data migration. Roll back dashboard markup, middleware exception, s
 
 #### Automated
 
-- [x] 4.1 `npm.cmd run check:dashboard-ui` passes for scoped files and rejects a temporary literal-colour fixture.
-- [x] 4.2 `npm.cmd run lint`, `npm.cmd run build`, and `npm.cmd run test:contracts:unit` pass with the guard integrated.
-- [x] 4.3 Production preview returns 404 for `/dev/dashboard-ui`; development preview uses fictional data and cannot submit real signout requests.
+- [x] 4.1 `npm.cmd run check:dashboard-ui` passes for scoped files and rejects a temporary literal-colour fixture. — d89de8e
+- [x] 4.2 `npm.cmd run lint`, `npm.cmd run build`, and `npm.cmd run test:contracts:unit` pass with the guard integrated. — d89de8e
+- [x] 4.3 Production preview returns 404 for `/dev/dashboard-ui`; development preview uses fictional data and cannot submit real signout requests. — d89de8e
 
 #### Manual
 
-- [x] 4.4 Review desktop 1280px and mobile 390px screenshots of the kitchen sink in light and dark tokens, including default, hover, focus-visible, and the four justified N/A states.
-- [x] 4.5 Verify keyboard order, visible focus, accessible names, and readable text/control/focus contrast in both token themes, documenting measurements in verification.md.
-- [x] 4.6 Confirm production dashboard navigation and signout still work with native behavior and submit the change for `/10x-impl-review` with screenshot evidence.
+- [x] 4.4 Review desktop 1280px and mobile 390px screenshots of the kitchen sink in light and dark tokens, including default, hover, focus-visible, and the four justified N/A states. — d89de8e
+- [x] 4.5 Verify keyboard order, visible focus, accessible names, and readable text/control/focus contrast in both token themes, documenting measurements in verification.md. — d89de8e
+- [x] 4.6 Confirm production dashboard navigation and signout still work with native behavior and submit the change for `/10x-impl-review` with screenshot evidence. — d89de8e
