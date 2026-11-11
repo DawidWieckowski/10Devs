@@ -65,6 +65,11 @@ async function read(contractId, client = accounts[1].client) {
   return result.value;
 }
 before(async () => {
+  // Dispatcher tests use future timestamps; never run them on retained manual data.
+  assert.equal(process.env.INVOICE_TEST_DISPOSABLE, "1", "Set INVOICE_TEST_DISPOSABLE=1 only for a disposable stack");
+  const existing = await admin.from("insurance_contracts").select("id", { count: "exact", head: true });
+  assert.equal(existing.error, null);
+  assert.equal(existing.count, 0, "Invoice dispatch tests require an empty disposable contract database");
   for (let i = 0; i < 2; i++) {
     const email = `invoice-${randomUUID()}@example.com`;
     const password = `Local-only-${randomUUID()}!`;
@@ -233,4 +238,67 @@ void test("injected invoice failure rolls back the authenticated contract insert
     ],
     { input: sql, stdio: ["pipe", "pipe", "pipe"] },
   );
+});
+
+void test("dispatcher is service-role-only and validates its timestamp", async () => {
+  for (const client of [anonymous, ...accounts.map((account) => account.client)])
+    assert.ok(
+      (await client.rpc("generate_due_first_invoices", { scheduled_at: "2099-01-01T00:00:00Z", batch_limit: 100 }))
+        .error,
+    );
+  for (const scheduled_at of [null, "infinity", "10000-01-01T00:00:00Z"])
+    assert.ok((await admin.rpc("generate_due_first_invoices", { scheduled_at, batch_limit: 100 })).error);
+});
+void test("dispatcher backfills existing first period and schedules future starts exactly once", async () => {
+  const historical = await save(input({ start_date: "2019-02-28", end_date: "2019-02-28", amount: "0.01" }));
+  assert.equal((await admin.from("invoices").delete().eq("contract_id", historical.id)).error, null);
+  const future = [];
+  for (const payment_cycle of ["monthly", "semiannual", "annual"])
+    future.push(await save(input({ payment_cycle, start_date: "2099-03-29", end_date: "2100-03-29" })));
+  const dispatch = async (at, limit = 100) => {
+    const result = await admin.rpc("generate_due_first_invoices", { scheduled_at: at, batch_limit: limit });
+    assert.equal(result.error, null);
+    return result.data;
+  };
+  assert.equal(await dispatch("2099-03-28T21:59:59Z", 1), 1);
+  assert.equal((await read(historical.id)).due_date, "2019-02-28");
+  for (const contract of future) assert.equal(await read(contract.id), null);
+  const counts = await Promise.all(Array.from({ length: 4 }, () => dispatch("2099-03-29T12:00:00Z", 2)));
+  assert.equal(
+    counts.reduce((a, b) => a + b, 0),
+    3,
+  );
+  for (const contract of future) {
+    const invoice = await read(contract.id);
+    assert.equal(invoice.due_date, "2099-03-29");
+    assert.equal(invoice.amount, "9999999999.99");
+    for (const field of snapshotFields) assert.equal(invoice[field], contract[field], field);
+  }
+  assert.equal(await dispatch("2100-03-29T12:00:00Z"), 0, "S-02 must not generate recurring periods");
+});
+void test("database clamps oversized dispatcher batches and drains remaining first periods", async () => {
+  const contracts = [];
+  for (let offset = 0; offset < 103; offset++)
+    contracts.push(await save(input({ start_date: "2199-01-01", end_date: "2199-01-01" })));
+  const result = await admin.rpc("generate_due_first_invoices", {
+    scheduled_at: "2199-01-01T12:00:00Z",
+    batch_limit: 10000,
+  });
+  assert.equal(result.error, null);
+  assert.equal(result.data, 100);
+  const rows = await admin
+    .from("invoices")
+    .select("contract_id")
+    .in(
+      "contract_id",
+      contracts.map((row) => row.id),
+    );
+  assert.equal(rows.error, null);
+  assert.equal(rows.data.length, 100);
+  const remaining = await admin.rpc("generate_due_first_invoices", {
+    scheduled_at: "2199-01-01T12:00:00Z",
+    batch_limit: 100,
+  });
+  assert.equal(remaining.error, null);
+  assert.equal(remaining.data, 3);
 });

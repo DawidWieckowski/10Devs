@@ -130,6 +130,10 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      generate_due_first_invoices: {
+        Args: { scheduled_at: string; batch_limit?: number };
+        Returns: number;
+      };
       contract_text_valid: {
         Args: { maximum: number; required?: boolean; value: string };
         Returns: boolean;
