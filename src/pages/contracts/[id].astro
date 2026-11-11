@@ -1,6 +1,9 @@
 ---
 import Layout from "@/layouts/Layout.astro";
 import Topbar from "@/components/Topbar.astro";
+import FirstInvoice from "@/components/invoices/FirstInvoice.astro";
+import { getFirstInvoice } from "@/lib/invoices/repository";
+import { firstInvoiceState } from "@/lib/invoices/presentation";
 import { createClient } from "@/lib/supabase";
 import { getContract } from "@/lib/contracts/repository";
 import { contractDetail, contractReference } from "@/lib/contracts/http";
@@ -12,6 +15,12 @@ const detail = await contractDetail(id, async (value) =>
 Astro.response.status = detail.status;
 Astro.response.headers.set("Cache-Control", "private, no-store");
 const contract = detail.contract;
+const invoiceState = contract
+  ? firstInvoiceState(
+      client ? await getFirstInvoice(client, contract.id) : { kind: "unavailable" },
+      contract.start_date,
+    )
+  : null;
 const entries = contract
   ? [
       ["CRM reference", `CRM-${contract.id}`],
@@ -53,6 +62,7 @@ const entries = contract
             ))}
           </dl>
           <p class="mt-5 text-sm text-blue-100">Contract saved.</p>
+          {invoiceState && <FirstInvoice state={invoiceState} />}
         </>
       ) : (
         <>

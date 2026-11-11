@@ -148,22 +148,22 @@ Use additive migrations and preserve existing data; do not edit archived artifac
 
 #### Automated
 
-- [x] 1.1 Fresh additive migrations apply to a disposable local database: `npx.cmd supabase db reset --local`.
-- [x] 1.2 Invoice and contract regression tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [x] 1.3 Types and lint pass: `npx.cmd astro check` and `npm.cmd run lint`.
+- [x] 1.1 Fresh additive migrations apply to a disposable local database: `npx.cmd supabase db reset --local`. — 2c2bc0f
+- [x] 1.2 Invoice and contract regression tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`. — 2c2bc0f
+- [x] 1.3 Types and lint pass: `npx.cmd astro check` and `npm.cmd run lint`. — 2c2bc0f
 
 ### Phase 2: Show the first invoice
 
 #### Automated
 
-- [ ] 2.1 Build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
-- [ ] 2.2 Invoice and contract tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [ ] 2.3 Local access and contract smoke pass: `npm.cmd run smoke` and `npm.cmd run smoke:contracts`.
+- [x] 2.1 Build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
+- [x] 2.2 Invoice and contract tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
+- [x] 2.3 Local access and contract smoke pass: `npm.cmd run smoke` and `npm.cmd run smoke:contracts`.
 
 #### Manual
 
-- [ ] 2.4 Save and reopen an already-due contract: one correct first invoice is visible to both employees.
-- [ ] 2.5 Save a future-start contract: no invoice exists early and the due date is clear.
+- [x] 2.4 Save and reopen an already-due contract: one correct first invoice is visible to both employees.
+- [x] 2.5 Save a future-start contract: no invoice exists early and the due date is clear.
 
 ### Phase 3: Schedule and verify due invoices
 

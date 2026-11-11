@@ -72,7 +72,12 @@ function session(jar = new Map()) {
       if (attributes.some((attribute) => /max-age=0/i.test(attribute.trim()))) jar.delete(name);
       else jar.set(name, pair.slice(index + 1));
     }
-    return { status: response.status, location: response.headers.get("location"), body: await response.text() };
+    return {
+      status: response.status,
+      location: response.headers.get("location"),
+      cacheControl: response.headers.get("cache-control"),
+      body: await response.text(),
+    };
   };
 }
 
@@ -125,23 +130,53 @@ function form(overrides = {}) {
     ...overrides,
   };
 }
-async function invoiceCount() {
-  const result = await admin.from("invoices").select("*", { head: true, count: "exact" });
-  if (result.error?.code === "PGRST205") return "table-absent";
-  if (result.error) throw new Error("Invoice baseline unavailable");
-  return result.count;
+async function invoicesFor(contractId) {
+  const result = await admin
+    .from("invoices")
+    .select(
+      "id,contract_id,due_date,customer_name,customer_address,customer_email,customer_phone,customer_tax_id,policy_number,insurance_category,insured_subject,payment_cycle,amount::text,currency,status",
+    )
+    .eq("contract_id", contractId);
+  assert.equal(result.error, null, "Invoice lookup failed");
+  return result.data;
+}
+async function firstInvoice(contract, expected) {
+  const invoices = await invoicesFor(contract.id);
+  assert.equal(invoices.length, 1, "Exactly one first invoice");
+  const invoice = invoices[0];
+  for (const field of [
+    "customer_name",
+    "customer_address",
+    "customer_email",
+    "customer_phone",
+    "customer_tax_id",
+    "policy_number",
+    "insurance_category",
+    "insured_subject",
+    "payment_cycle",
+    "amount",
+    "currency",
+  ])
+    assert.equal(invoice[field], expected[field], "Invoice snapshot: " + field);
+  assert.equal(invoice.due_date, expected.start_date);
+  assert.equal(invoice.status, "unapproved");
+  return invoice;
 }
 try {
   const first = await localEmployeeSession(fixtures[0]);
   const second = await localEmployeeSession(fixtures[1]);
   const unsigned = session();
-  const invoicesBefore = await invoiceCount();
   for (const path of ["/dashboard", "/contracts", "/contracts/new", "/api/contracts"])
     check((await unsigned(path)).status === 401, "Anonymous CRM request denied: " + path);
   const cycles = ["monthly", "semiannual", "annual"];
   let savedLocation;
   for (const payment_cycle of cycles) {
-    const input = form({ payment_cycle });
+    const input = form({
+      payment_cycle,
+      customer_email: "invoice@example.com",
+      customer_phone: "+48 123",
+      customer_tax_id: "SMOKE-TAX",
+    });
     const saved = await first("/api/contracts", input);
     check(
       saved.status === 303 && /^\/contracts\/[a-f0-9-]+$/.test(saved.location ?? ""),
@@ -154,21 +189,55 @@ try {
       .eq("submission_id", input.submission_id)
       .single();
     assert.equal(stored.error, null);
-    const expected = { ...input, customer_email: null, customer_phone: null, customer_tax_id: null };
+    const expected = { ...input };
     for (const [name, value] of Object.entries(expected))
       assert.equal(stored.data[name], value, "Exact persisted field: " + name);
-    check(true, "Exact persisted values, category, subject, amount, and optional blanks for " + payment_cycle);
+    check(true, "Exact persisted values, category, subject, amount, and contact fields for " + payment_cycle);
+    const invoice = await firstInvoice(stored.data, expected);
+    check(true, "One exact first invoice snapshot for " + payment_cycle);
     const detail = await second(saved.location);
     check(
       detail.status === 200 && detail.body.includes("1200.00 PLN") && detail.body.includes(input.customer_name),
       "Second employee reopens " + payment_cycle + " contract",
     );
+    for (const request of [first, second]) {
+      const reopened = await request(saved.location);
+      const snapshot = reopened.body.split('data-invoice-id="' + invoice.id + '"')[1]?.split("</dl>")[0] ?? "";
+      check(
+        reopened.status === 200 &&
+          reopened.cacheControl?.includes("no-store") &&
+          reopened.body.includes('data-invoice-id="' + invoice.id + '"') &&
+          snapshot.includes("Unapproved") &&
+          snapshot.includes(invoice.id) &&
+          snapshot.includes(invoice.amount + " PLN") &&
+          snapshot.includes(invoice.due_date) &&
+          snapshot.includes(invoice.customer_name) &&
+          snapshot.includes(invoice.customer_address) &&
+          snapshot.includes(invoice.customer_email) &&
+          snapshot.includes(invoice.customer_phone) &&
+          snapshot.includes(invoice.customer_tax_id) &&
+          snapshot.includes(invoice.insurance_category) &&
+          snapshot.includes(invoice.policy_number) &&
+          snapshot.includes(invoice.insured_subject),
+        "Employee reopens the persisted first invoice snapshot",
+      );
+    }
   }
   const retryInput = form();
   const retries = await Promise.all(Array.from({ length: 4 }, () => first("/api/contracts", retryInput)));
   check(
     retries.every((result) => result.status === 303) && new Set(retries.map((result) => result.location)).size === 1,
     "Concurrent retries return one canonical saved contract",
+  );
+  const retryContractId = retries[0].location.split("/").at(-1);
+  const retryInvoice = await firstInvoice(
+    { id: retryContractId },
+    { ...retryInput, customer_email: null, customer_phone: null, customer_tax_id: null },
+  );
+  const replay = await first("/api/contracts", retryInput);
+  check(
+    replay.location === retries[0].location && (await invoicesFor(retryContractId))[0].id === retryInvoice.id,
+    "Retry preserves one first invoice identity",
   );
   const count = await admin
     .from("insurance_contracts")
@@ -190,6 +259,19 @@ try {
   check(
     independent.status === 303 && independent.location !== retries[0].location,
     "Independent submission with equal policy number remains valid",
+  );
+  const futureInput = form({ start_date: "9999-12-31", end_date: "9999-12-31" });
+  const future = await first("/api/contracts", futureInput);
+  check(future.status === 303, "Future contract saves successfully");
+  const futureId = future.location.split("/").at(-1);
+  check((await invoicesFor(futureId)).length === 0, "Future contract creates no invoice early");
+  const futurePage = await second(future.location);
+  check(
+    futurePage.status === 200 &&
+      futurePage.body.includes('data-invoice-state="pending"') &&
+      futurePage.body.includes("9999-12-31") &&
+      !futurePage.body.includes("data-invoice-id="),
+    "Future contract shows its first due date without a saved invoice",
   );
   for (const invalid of [
     { amount: "1.234" },
@@ -225,7 +307,6 @@ try {
     (await first("/api/auth/signout", {})).status === 302 && (await first("/contracts")).status === 401,
     "Signout revokes CRM access",
   );
-  check((await invoiceCount()) === invoicesBefore, "Saving contracts creates no automatic invoices in S-01");
 } catch {
   failure = true;
   console.error("FAIL  Contract smoke failed; credentials, customer payloads, and provider responses omitted.");
