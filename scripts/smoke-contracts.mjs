@@ -232,6 +232,21 @@ try {
 } finally {
   if (submissions.size) {
     try {
+      const contracts = await admin
+        .from("insurance_contracts")
+        .select("id")
+        .in("submission_id", [...submissions]);
+      assert.equal(contracts.error, null, "Disposable contract lookup failed");
+      if (contracts.data.length) {
+        const invoices = await admin
+          .from("invoices")
+          .delete()
+          .in(
+            "contract_id",
+            contracts.data.map((row) => row.id),
+          );
+        assert.equal(invoices.error, null, "Disposable invoice cleanup failed");
+      }
       const result = await admin
         .from("insurance_contracts")
         .delete()

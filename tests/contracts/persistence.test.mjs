@@ -62,6 +62,18 @@ before(async () => {
 
 after(async () => {
   for (const account of accounts) {
+    const contracts = await admin.from("insurance_contracts").select("id").eq("created_by", account.id);
+    assert.equal(contracts.error, null);
+    if (contracts.data.length) {
+      const invoices = await admin
+        .from("invoices")
+        .delete()
+        .in(
+          "contract_id",
+          contracts.data.map((row) => row.id),
+        );
+      assert.equal(invoices.error, null);
+    }
     const removed = await admin.from("insurance_contracts").delete().eq("created_by", account.id);
     assert.equal(removed.error, null, "Local contract cleanup failed");
     const user = await admin.auth.admin.deleteUser(account.id);
