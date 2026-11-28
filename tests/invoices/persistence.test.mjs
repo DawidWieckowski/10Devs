@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { before, after, test } from "node:test";
 import { createClient } from "@supabase/supabase-js";
 import { createContract } from "../../.test-build/src/lib/contracts/repository.js";
@@ -221,12 +222,15 @@ void test("injected invoice failure rolls back the authenticated contract insert
       end if;
     end $$;
     rollback;`;
+  const config = readFileSync("supabase/config.toml", "utf8");
+  const projectId = /^project_id = "([a-zA-Z0-9_-]+)"\r?$/m.exec(config)?.[1];
+  assert.ok(projectId, "A local Supabase project ID is required");
   execFileSync(
     "docker",
     [
       "exec",
       "-i",
-      "supabase_db_10x-astro-starter",
+      "supabase_db_" + projectId,
       "psql",
       "-U",
       "supabase_admin",
@@ -301,4 +305,57 @@ void test("database clamps oversized dispatcher batches and drains remaining fir
   });
   assert.equal(remaining.error, null);
   assert.equal(remaining.data, 3);
+});
+
+void test("recurring dispatcher fills missing periods for all cycles and preserves existing snapshots", async () => {
+  const monthly = await save(input({ start_date: "2020-01-31", end_date: "2020-04-29" }));
+  const semiannual = await save(
+    input({ start_date: "2019-08-31", end_date: "2020-08-31", payment_cycle: "semiannual" }),
+  );
+  const annual = await save(input({ start_date: "2020-02-29", end_date: "2024-02-29", payment_cycle: "annual" }));
+  const first = await read(monthly.id);
+  const args = { scheduled_at: "2024-02-28T23:00:00Z", batch_limit: 2 };
+  for (const client of [anonymous, accounts[0].client])
+    assert.ok((await client.rpc("generate_due_invoices", args)).error);
+
+  const dispatch = async () => {
+    const result = await admin.rpc("generate_due_invoices", args);
+    assert.equal(result.error, null);
+    assert.ok(result.data >= 0 && result.data <= 2);
+    return result.data;
+  };
+
+  const concurrent = await Promise.all([dispatch(), dispatch()]);
+  assert.ok(concurrent.some((count) => count === 2));
+  let drained = false;
+  for (let batch = 0; batch < 10; batch++) {
+    if ((await dispatch()) === 0) {
+      drained = true;
+      break;
+    }
+  }
+  assert.ok(drained);
+  for (const [contract, dates] of [
+    [monthly, ["2020-01-31", "2020-02-29", "2020-03-31"]],
+    [semiannual, ["2019-08-31", "2020-02-29", "2020-08-31"]],
+    [annual, ["2020-02-29", "2021-02-28", "2022-02-28", "2023-02-28", "2024-02-29"]],
+  ]) {
+    const rows = await accounts[1].client
+      .from("invoices")
+      .select("id,due_date,customer_name,amount::text,status")
+      .eq("contract_id", contract.id)
+      .order("due_date");
+    assert.equal(rows.error, null);
+    assert.deepEqual(
+      rows.data.map((row) => row.due_date),
+      dates,
+    );
+    assert.ok(
+      rows.data.every(
+        (row) =>
+          row.status === "unapproved" && row.customer_name === "Invoice fixture" && row.amount === "9999999999.99",
+      ),
+    );
+    if (contract === monthly) assert.equal(rows.data[0].id, first.id);
+  }
 });

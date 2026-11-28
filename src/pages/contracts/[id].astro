@@ -2,9 +2,10 @@
 import Layout from "@/layouts/Layout.astro";
 import Topbar from "@/components/Topbar.astro";
 import FirstInvoice from "@/components/invoices/FirstInvoice.astro";
-import { getFirstInvoice } from "@/lib/invoices/repository";
-import { firstInvoiceState } from "@/lib/invoices/presentation";
+import { getFirstInvoice, getRecurringInvoices } from "@/lib/invoices/repository";
+import { firstInvoiceState, invoiceEntries } from "@/lib/invoices/presentation";
 import { createClient } from "@/lib/supabase";
+import { calendarDate } from "@/lib/contracts/validation";
 import { getContract } from "@/lib/contracts/repository";
 import { contractDetail, contractReference } from "@/lib/contracts/http";
 const id = Astro.params.id ?? "";
@@ -21,6 +22,12 @@ const invoiceState = contract
       contract.start_date,
     )
   : null;
+const requestedAfter = Astro.url.searchParams.get("invoices-after");
+const after = contract && calendarDate(requestedAfter) && requestedAfter > contract.start_date ? requestedAfter : null;
+const recurring =
+  client && contract && invoiceState?.kind === "ready"
+    ? await getRecurringInvoices(client, contract.id, after ?? contract.start_date)
+    : null;
 const entries = contract
   ? [
       ["CRM reference", `CRM-${contract.id}`],
@@ -63,6 +70,49 @@ const entries = contract
           </dl>
           <p class="mt-5 text-sm text-blue-100">Contract saved.</p>
           {invoiceState && <FirstInvoice state={invoiceState} />}
+          {recurring?.kind === "unavailable" && (
+            <p class="mt-6" role="alert">
+              Recurring invoice history is unavailable. Refresh to try again.
+            </p>
+          )}
+          {recurring?.kind === "success" && (after !== null || recurring.value.invoices.length > 0) && (
+            <section
+              id="recurring-invoices"
+              class="dark mt-8 rounded-lg border border-border bg-card p-5 text-card-foreground"
+            >
+              <h2 class="mb-4 text-2xl font-semibold">Recurring invoices</h2>
+              {recurring.value.invoices.length === 0 && <p>No more recurring invoices.</p>}
+              {recurring.value.invoices.map((invoice) => (
+                <details class="border-b border-border py-3">
+                  <summary class="cursor-pointer font-semibold">
+                    <time datetime={invoice.due_date}>{invoice.due_date}</time> / {invoice.amount} {invoice.currency}
+                  </summary>
+                  <dl class="divide-y divide-border" data-invoice-id={invoice.id}>
+                    {invoiceEntries(invoice).map(([label, value]) => (
+                      <div class="grid gap-1 py-3 sm:grid-cols-2">
+                        <dt class="font-semibold">{label}</dt>
+                        <dd class="break-words whitespace-pre-wrap">{value}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </details>
+              ))}
+              {(after !== null || recurring.value.next !== null) && (
+                <nav class="mt-4 flex flex-wrap gap-4" aria-label="Recurring invoice pages">
+                  {after && (
+                    <a class="underline" href={Astro.url.pathname + "#recurring-invoices"}>
+                      First page
+                    </a>
+                  )}
+                  {recurring.value.next && (
+                    <a class="underline" href={`?invoices-after=${recurring.value.next}#recurring-invoices`}>
+                      Next page
+                    </a>
+                  )}
+                </nav>
+              )}
+            </section>
+          )}
         </>
       ) : (
         <>
