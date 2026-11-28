@@ -32,7 +32,12 @@ async function request(path, { method = "GET", form } = {}) {
     body: form ? new URLSearchParams(form).toString() : undefined,
   });
   storeCookies(response);
-  return { status: response.status, location: response.headers.get("location") ?? "", body: await response.text() };
+  return {
+    status: response.status,
+    location: response.headers.get("location") ?? "",
+    cacheControl: response.headers.get("cache-control") ?? "",
+    body: await response.text(),
+  };
 }
 const steps = [
   ["home renders without signup links", () => request("/"), { status: 200, noSignup: true }],
@@ -43,7 +48,17 @@ const steps = [
     () => request("/api/auth/signup", { method: "POST" }),
     { status: 403 },
   ],
-  ["dashboard redirects anonymous user", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
+  [
+    "dashboard shows styled anonymous entry",
+    () => request("/dashboard"),
+    { status: 401, dashboardState: "anonymous", privateNoStore: true },
+  ],
+  [
+    "dashboard trailing slash remains protected",
+    () => request("/dashboard/"),
+    { status: 401, dashboardState: "anonymous", privateNoStore: true },
+  ],
+  ["dashboard descendants remain protected", () => request("/dashboard/child"), { status: 401 }],
 ];
 if (!anonymousOnly)
   steps.push(
@@ -52,20 +67,24 @@ if (!anonymousOnly)
       () => request("/api/auth/signin", { method: "POST", form: { email, password: password + "-invalid" } }),
       { status: 302, location: "/auth/signin?error=" },
     ],
-    [
-      "dashboard remains protected after rejected login",
-      () => request("/dashboard"),
-      { status: 302, location: "/auth/signin" },
-    ],
+    ["dashboard remains protected after rejected login", () => request("/dashboard"), { status: 401 }],
     [
       "signin accepts existing account",
       () => request("/api/auth/signin", { method: "POST", form: { email, password } }),
-      { status: 302, location: "/" },
+      { status: 302, location: "/dashboard" },
     ],
-    ["dashboard renders with session", () => request("/dashboard"), { status: 200 }],
+    [
+      "dashboard renders with session",
+      () => request("/dashboard"),
+      { status: 200, dashboardState: "authenticated", privateNoStore: true },
+    ],
     ["dashboard remains available after refresh", () => request("/dashboard"), { status: 200 }],
     ["signout clears session", () => request("/api/auth/signout", { method: "POST" }), { status: 302, location: "/" }],
-    ["dashboard redirects after signout", () => request("/dashboard"), { status: 302, location: "/auth/signin" }],
+    [
+      "dashboard denies access after signout",
+      () => request("/dashboard"),
+      { status: 401, dashboardState: "anonymous", privateNoStore: true },
+    ],
   );
 let failed = 0;
 for (const [name, run, expected] of steps) {
@@ -77,7 +96,15 @@ for (const [name, run, expected] of steps) {
         (expected.location.endsWith("?error=")
           ? actual.location.startsWith(expected.location)
           : actual.location === expected.location)) &&
-      (!expected.noSignup || !/href=["']\/auth\/signup(?:["'?#])/i.test(actual.body));
+      (!expected.noSignup || !/href=["']\/auth\/signup(?:["'?#])/i.test(actual.body)) &&
+      (!expected.privateNoStore ||
+        (/\bprivate\b/.test(actual.cacheControl) && /\bno-store\b/.test(actual.cacheControl))) &&
+      (!expected.dashboardState ||
+        (actual.body.includes(`data-dashboard-state="${expected.dashboardState}"`) &&
+          (expected.dashboardState !== "anonymous" ||
+            (actual.body.includes('href="/auth/signin"') &&
+              /\bdata-contract-user-id(?:=""|(?=[\s>]))/.test(actual.body) &&
+              !actual.body.includes('action="/api/auth/signout"')))));
     console.log((ok ? "PASS" : "FAIL") + "  " + name + "  HTTP " + actual.status);
     if (!ok) {
       failed++;

@@ -34,3 +34,6 @@ pnpm-debug.log*
 
 # disposable local CI credentials
 supabase.env
+
+# compiled contract test output
+.test-build/

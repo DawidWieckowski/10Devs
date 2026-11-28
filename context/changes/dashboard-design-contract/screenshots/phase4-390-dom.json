@@ -1,0 +1,92 @@
+{
+  "width": 390,
+  "height": 2586,
+  "summary": {
+    "title": "Dashboard UI state preview",
+    "overflow": false,
+    "body": "Dashboard UI state preview\n\nDevelopment only. Identity is fictional; preview actions cannot sign out or leave this page.\n\nReview at 1280px and 390px widths. Hover each action, then use Tab to inspect its focus ring.\n\nSeven-state matrix\nDefault\nAuthenticated and anonymous views below, in both token themes.\nHover\nHover Open contracts, Sign out, and Sign in; each uses shared token-driven styles.\nFocus-visible\nTab through each control; verify the shared ring and a logical order.\nDisabled — N/A\nThe approved native actions have no application disabled state.\nError — N/A\nNative signout has no in-place error branch. The anonymous entry presentation is shown separately.\nEmpty — N/A\nThis view displays identity and navigation; it loads no record collection.\nLoading — N/A\nThere is no client fetch or application pending state; navigation remains native.\n\nPreview controls are safe to activate. They do not send requests.\n\nLight Token Theme\n\nInsurance workspace\n\nDashboard\n\nSigned in as alexandra.long-example.employee@fictional-insurance.example\n\nOpen your contracts to continue managing customer policies.\n\nOpen contracts\nSign out\n\nInsurance workspace\n\nSign in required\n\nSign in to access your dashboard and insurance contracts.\n\nSign in\nDark Token Theme\n\nInsurance workspace\n\nDashboard\n\nSigned in as alexandra.long-example.employee@fictional-insurance.example\n\nOpen your contracts to continue managing customer policies.\n\nOpen contracts\nSign out\n\nInsurance workspace\n\nSign in required\n\nSign in to access your dashboard and insurance contracts.\n\nSign in",
+    "forms": [],
+    "controls": [
+      {
+        "tag": "A",
+        "text": "Open contracts",
+        "href": "#preview-actions",
+        "type": null
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Sign out",
+        "href": null,
+        "type": "button"
+      },
+      {
+        "tag": "A",
+        "text": "Sign in",
+        "href": "#preview-actions",
+        "type": null
+      },
+      {
+        "tag": "A",
+        "text": "Open contracts",
+        "href": "#preview-actions",
+        "type": null
+      },
+      {
+        "tag": "BUTTON",
+        "text": "Sign out",
+        "href": null,
+        "type": "button"
+      },
+      {
+        "tag": "A",
+        "text": "Sign in",
+        "href": "#preview-actions",
+        "type": null
+      }
+    ]
+  },
+  "focus": [
+    {
+      "text": "Open contracts",
+      "tag": "A",
+      "focusVisible": true,
+      "outline": "oklab(0.708 0 0 / 0.5) solid 0px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"
+    },
+    {
+      "text": "Sign out",
+      "tag": "BUTTON",
+      "focusVisible": true,
+      "outline": "oklab(0.708 0 0 / 0.5) solid 0px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"
+    },
+    {
+      "text": "Sign in",
+      "tag": "A",
+      "focusVisible": true,
+      "outline": "oklab(0.708 0 0 / 0.5) solid 0px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"
+    },
+    {
+      "text": "Open contracts",
+      "tag": "A",
+      "focusVisible": true,
+      "outline": "oklab(0.556 0 0 / 0.5) solid 0px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"
+    },
+    {
+      "text": "Sign out",
+      "tag": "BUTTON",
+      "focusVisible": true,
+      "outline": "oklab(0.556 0 0 / 0.5) solid 0px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"
+    },
+    {
+      "text": "Sign in",
+      "tag": "A",
+      "focusVisible": true,
+      "outline": "oklab(0.556 0 0 / 0.5) solid 0px",
+      "shadow": "rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0) 0px 0px 0px 0px, oklab(0 0 0 / 0) 0px 0px 0px 0px, rgba(0, 0, 0, 0.05) 0px 1px 2px 0px"
+    }
+  ]
+}

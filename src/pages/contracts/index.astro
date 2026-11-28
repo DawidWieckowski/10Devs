@@ -1,0 +1,93 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Topbar from "@/components/Topbar.astro";
+import { createClient } from "@/lib/supabase";
+import { listContracts } from "@/lib/contracts/repository";
+import { contractReference } from "@/lib/contracts/http";
+const rawPage = Astro.url.searchParams.get("page") ?? "1";
+const page = /^\d{1,5}$/.test(rawPage) ? Number(rawPage) : 0;
+const validPage = Number.isSafeInteger(page) && page >= 1 && page <= 10000;
+const client = createClient(Astro.request.headers, Astro.cookies);
+const result = validPage && client ? await listContracts(client, page) : { kind: "unavailable" as const };
+const contracts = result.kind === "success" ? result.value : [];
+const message = !validPage
+  ? "Choose a page between 1 and 10000."
+  : result.kind === "unavailable"
+    ? "Contracts are temporarily unavailable. Please retry."
+    : null;
+if (message) Astro.response.status = validPage ? 503 : 400;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+
+<Layout title="Insurance contracts">
+  <div class="bg-cosmic min-h-screen px-4 py-6 text-white">
+    <main class="mx-auto max-w-6xl">
+      <Topbar />
+      <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <h1 class="text-3xl font-bold">Insurance contracts</h1>
+        <a href="/contracts/new" class="rounded-lg bg-purple-600 px-4 py-2 font-semibold hover:bg-purple-500">
+          New contract
+        </a>
+      </div>
+      {message ? (
+        <p role="alert" class="rounded-lg border border-red-300 p-4">
+          {message}
+        </p>
+      ) : contracts.length === 0 ? (
+        <p class="rounded-lg border border-white/20 p-6">
+          No contracts on this page.{" "}
+          <a href="/contracts/new" class="underline">
+            Create a contract
+          </a>
+          .
+        </p>
+      ) : (
+        <div class="overflow-x-auto rounded-lg border border-white/20">
+          <table class="w-full text-left">
+            <caption class="sr-only">Shared insurance contracts, page {page}</caption>
+            <thead class="bg-white/10">
+              <tr>
+                {["Contract", "Customer", "Start", "End", "Cycle", "Amount per invoice"].map((label) => (
+                  <th scope="col" class="p-3">
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {contracts.map((contract) => (
+                <tr class="border-t border-white/10">
+                  <td class="p-3">
+                    <a class="break-all text-purple-200 underline" href={`/contracts/${contract.id}`}>
+                      {contractReference(contract)}
+                    </a>
+                  </td>
+                  <td class="p-3">{contract.customer_name}</td>
+                  <td class="p-3 whitespace-nowrap">{contract.start_date}</td>
+                  <td class="p-3 whitespace-nowrap">{contract.end_date}</td>
+                  <td class="p-3">{contract.payment_cycle}</td>
+                  <td class="p-3 whitespace-nowrap">{contract.amount} PLN</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {validPage && !message && (
+        <nav aria-label="Contract pages" class="mt-6 flex items-center gap-5">
+          {page > 1 && (
+            <a class="underline" href={`/contracts?page=${page - 1}`}>
+              Previous page
+            </a>
+          )}
+          <span>Page {page}</span>
+          {contracts.length === 25 && page < 10000 && (
+            <a class="underline" href={`/contracts?page=${page + 1}`}>
+              Next page
+            </a>
+          )}
+        </nav>
+      )}
+    </main>
+  </div>
+</Layout>

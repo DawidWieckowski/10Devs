@@ -1,0 +1,44 @@
+import type { ReadResult } from "../contracts/repository.js";
+import type { Invoice } from "./repository.js";
+
+export type FirstInvoiceState =
+  | { kind: "ready"; invoice: Invoice }
+  | { kind: "pending"; dueDate: string }
+  | { kind: "missing" }
+  | { kind: "unavailable" };
+
+export function firstInvoiceState(
+  result: ReadResult<Invoice | null>,
+  startDate: string,
+  now = new Date(),
+): FirstInvoiceState {
+  if (result.kind === "unavailable") return { kind: "unavailable" };
+  if (result.value) return { kind: "ready", invoice: result.value };
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Warsaw",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(now);
+  const part = (name: string) => parts.find((value) => value.type === name)?.value ?? "";
+  const today = [part("year").padStart(4, "0"), part("month"), part("day")].join("-");
+  return startDate > today ? { kind: "pending", dueDate: startDate } : { kind: "missing" };
+}
+
+export function invoiceEntries(invoice: Invoice): [string, string][] {
+  return [
+    ["Invoice ID", invoice.id],
+    ["Due date", invoice.due_date],
+    ["Status", "Unapproved"],
+    ["Customer name", invoice.customer_name],
+    ["Postal address", invoice.customer_address],
+    ["Email", invoice.customer_email ?? "Not supplied"],
+    ["Phone", invoice.customer_phone ?? "Not supplied"],
+    ["Tax ID", invoice.customer_tax_id ?? "Not supplied"],
+    ["Insurance category", invoice.insurance_category],
+    ["Insured subject", invoice.insured_subject],
+    ["Policy number", invoice.policy_number ?? "Not supplied"],
+    ["Payment cycle", invoice.payment_cycle],
+    ["Amount", invoice.amount + " " + invoice.currency],
+  ];
+}

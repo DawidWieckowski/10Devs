@@ -1,0 +1,20 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "strict": true,
+    "skipLibCheck": true,
+    "rootDir": ".",
+    "outDir": ".test-build",
+    "types": ["node"],
+    "noEmitOnError": true
+  },
+  "include": [
+    "src/lib/contracts/**/*.ts",
+    "src/types/database.ts",
+    "tests/contracts/**/*.test.ts",
+    "src/lib/invoices/**/*.ts",
+    "tests/invoices/**/*.test.ts"
+  ]
+}

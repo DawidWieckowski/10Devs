@@ -1,0 +1,23 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Topbar from "@/components/Topbar.astro";
+import ContractForm from "@/components/contracts/ContractForm";
+const state = Astro.locals.contractForm ?? {
+  values: { submission_id: crypto.randomUUID(), payment_cycle: "monthly" },
+  errors: {},
+  status: 200,
+};
+Astro.response.status = state.status;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+
+<Layout title="New insurance contract">
+  <div class="bg-cosmic min-h-screen px-4 py-6 text-white">
+    <main class="mx-auto max-w-3xl">
+      <Topbar />
+      <h1 class="mb-3 text-3xl font-bold">New insurance contract</h1>
+      <p class="mb-7 text-blue-100">Record a signed insurance contract.</p>
+      <ContractForm state={state} userId={Astro.locals.user?.id ?? ""} client:load />
+    </main>
+  </div>
+</Layout>
