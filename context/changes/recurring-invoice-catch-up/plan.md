@@ -98,14 +98,14 @@ Review decision requested: approve the candidate as the starting point and the t
 
 #### Automated
 
-- [x] 1.1 Run invoice suite on disposable Supabase
-- [x] 1.2 Run contract regression suite on disposable Supabase
-- [x] 1.3 Run lint
-- [x] 1.4 Run Astro type checks
-- [x] 1.5 Build the Worker with disposable loopback bindings
-- [x] 1.6 Run built Worker scheduled invoice smoke
+- [x] 1.1 Run invoice suite on disposable Supabase — 1feeb8a
+- [x] 1.2 Run contract regression suite on disposable Supabase — 1feeb8a
+- [x] 1.3 Run lint — 1feeb8a
+- [x] 1.4 Run Astro type checks — 1feeb8a
+- [x] 1.5 Build the Worker with disposable loopback bindings — 1feeb8a
+- [x] 1.6 Run built Worker scheduled invoice smoke — 1feeb8a
 
 #### Manual
 
-- [x] 1.7 Confirm employee recurring invoice pagination and snapshot details
-- [x] 1.8 Confirm scheduled Worker failure visibility and catch-up after recovery
+- [x] 1.7 Confirm employee recurring invoice pagination and snapshot details — 1feeb8a
+- [x] 1.8 Confirm scheduled Worker failure visibility and catch-up after recovery — 1feeb8a
