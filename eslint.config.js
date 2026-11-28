@@ -71,7 +71,7 @@ const astroConfig = defineConfig({
 });
 
 const scriptsConfig = defineConfig({
-  files: ["scripts/**/*.mjs"],
+  files: ["scripts/**/*.mjs", "tests/**/*.mjs"],
   extends: [tseslint.configs.disableTypeChecked],
   languageOptions: {
     globals: { console: true, process: true, fetch: true, URL: true, URLSearchParams: true, AbortSignal: true },
@@ -81,6 +81,7 @@ const scriptsConfig = defineConfig({
 
 export default defineConfig(
   includeIgnoreFile(gitignorePath),
+  { ignores: [".agents/**"] },
   baseConfig,
   reactConfig,
   eslintPluginAstro.configs["flat/recommended"],

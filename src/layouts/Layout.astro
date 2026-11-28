@@ -5,9 +5,10 @@ import { missingConfigs } from "@/lib/config-status";
 
 interface Props {
   title?: string;
+  savedContractSubmissionId?: string;
 }
 
-const { title = "10x Astro Starter" } = Astro.props;
+const { title = "10x Astro Starter", savedContractSubmissionId } = Astro.props;
 ---
 
 <!doctype html>
@@ -18,7 +19,7 @@ const { title = "10x Astro Starter" } = Astro.props;
     <link rel="icon" type="image/png" href="/favicon.png" />
     <title>{title}</title>
   </head>
-  <body>
+  <body data-contract-user-id={Astro.locals.user?.id ?? ""} data-saved-contract-submission={savedContractSubmissionId}>
     {missingConfigs.map((cfg) => (
       <Banner variant="error">
         <strong>Uwaga:</strong> {cfg.message}
@@ -34,6 +35,28 @@ const { title = "10x Astro Starter" } = Astro.props;
       </Banner>
     ))}
     <slot />
+    <script>
+      import { activateDraftUser, clearContractDraft } from "../lib/contracts/draft";
+      let storage: Storage | null = null;
+      try {
+        storage = window.sessionStorage;
+      } catch {
+        /* Browser storage is optional. */
+      }
+      const userId = document.body.dataset.contractUserId || null;
+      activateDraftUser(storage, userId);
+      const savedSubmission = document.body.dataset.savedContractSubmission;
+      if (userId && savedSubmission) clearContractDraft(storage, userId, savedSubmission);
+      document.addEventListener(
+        "submit",
+        (event) => {
+          const form = event.target;
+          if (form instanceof HTMLFormElement && new URL(form.action).pathname === "/api/auth/signout")
+            activateDraftUser(storage, null);
+        },
+        true,
+      );
+    </script>
   </body>
 </html>
 
