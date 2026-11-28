@@ -26,7 +26,7 @@ export function invoiceBatchLimit(requested = 100): number {
   return Number.isFinite(requested) ? Math.max(1, Math.min(100, Math.trunc(requested))) : 100;
 }
 
-export async function generateDueFirstInvoices(
+export async function generateDueInvoices(
   scheduledTime: number,
   env: InvoiceScheduleEnv,
   request: typeof fetch = fetch,
@@ -46,7 +46,7 @@ export async function generateDueFirstInvoices(
   )
     throw new Error("Invoice scheduler URL invalid");
   const limit = invoiceBatchLimit(requestedLimit);
-  const response = await request(new URL("/rest/v1/rpc/generate_due_first_invoices", target), {
+  const response = await request(new URL("/rest/v1/rpc/generate_due_invoices", target), {
     method: "POST",
     headers: {
       apikey: env.SUPABASE_SERVICE_ROLE_KEY,
@@ -65,10 +65,10 @@ export async function generateDueFirstInvoices(
 
 export async function runInvoiceSchedule(scheduledTime: number, env: InvoiceScheduleEnv): Promise<void> {
   try {
-    const result = await generateDueFirstInvoices(scheduledTime, env);
-    console.info("first_invoice_batch", { billing_date: result.billingDate, inserted: result.inserted });
+    const result = await generateDueInvoices(scheduledTime, env);
+    console.info("invoice_batch", { billing_date: result.billingDate, inserted: result.inserted });
   } catch {
-    console.error("first_invoice_batch_failed");
-    throw new Error("First invoice batch failed");
+    console.error("invoice_batch_failed");
+    throw new Error("Invoice batch failed");
   }
 }
