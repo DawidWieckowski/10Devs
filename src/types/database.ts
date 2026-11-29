@@ -20,6 +20,7 @@ export interface Database {
           amount: number;
           currency: string;
           status: string;
+          revision: number;
         };
         Insert: {
           id?: string;
@@ -38,6 +39,7 @@ export interface Database {
           amount: number;
           currency?: string;
           status?: string;
+          revision?: number;
         };
         Update: {
           id?: string;
@@ -56,6 +58,7 @@ export interface Database {
           amount?: number;
           currency?: string;
           status?: string;
+          revision?: number;
         };
         Relationships: [
           {
@@ -133,6 +136,14 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      edit_unapproved_invoice: {
+        Args: { invoice_id: string; expected_revision: number; fields: Record<string, string | null> };
+        Returns: string;
+      };
+      regenerate_unapproved_invoice: {
+        Args: { invoice_id: string; expected_revision: number; expected_contract_revision: number };
+        Returns: string;
+      };
       amend_contract: {
         Args: { contract_id: string; expected_revision: number; terms: Record<string, string | null> };
         Returns: string;

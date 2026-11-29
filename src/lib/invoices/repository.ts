@@ -2,13 +2,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../types/database.js";
 import { isUuid, normalizeAmount } from "../contracts/validation.js";
 import type { ReadResult } from "../contracts/repository.js";
+import { validInvoiceRevision, validateInvoiceFields, type InvoiceErrors } from "./validation.js";
 
 type Row = Database["public"]["Tables"]["invoices"]["Row"];
 export type Invoice = Omit<Row, "amount"> & { amount: string };
 
 // Cast in PostgreSQL so amounts never pass through JavaScript floating-point numbers.
 const columns =
-  "id,contract_id,due_date,created_at,customer_name,customer_address,customer_email,customer_phone,customer_tax_id,insurance_category,insured_subject,policy_number,payment_cycle,amount::text,currency,status";
+  "id,contract_id,due_date,created_at,customer_name,customer_address,customer_email,customer_phone,customer_tax_id,insurance_category,insured_subject,policy_number,payment_cycle,amount::text,currency,status,revision";
 
 export async function getFirstInvoice(
   client: SupabaseClient<Database>,
@@ -57,6 +58,78 @@ export async function getRecurringInvoices(
     }
     const next = data.length > recurringInvoicePageSize ? (invoices.at(-1)?.due_date ?? null) : null;
     return { kind: "success", value: { invoices, next } };
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
+export type InvoiceMutationResult =
+  { kind: "saved" | "stale" | "missing" | "not_editable" | "unavailable" } | { kind: "invalid"; errors: InvoiceErrors };
+
+function mutationResult(data: unknown): InvoiceMutationResult {
+  switch (data) {
+    case "saved":
+    case "stale":
+    case "missing":
+    case "not_editable":
+      return { kind: data };
+    case "invalid":
+      return { kind: "invalid", errors: { form: "Review the invoice details and try again." } };
+    default:
+      return { kind: "unavailable" };
+  }
+}
+
+export async function getInvoice(client: SupabaseClient<Database>, id: string): Promise<ReadResult<Invoice | null>> {
+  if (!isUuid(id)) return { kind: "success", value: null };
+  try {
+    const { data, error } = await client.from("invoices").select(columns).eq("id", id).maybeSingle();
+    if (error) return { kind: "unavailable" };
+    if (!data) return { kind: "success", value: null };
+    const amount = normalizeAmount(data.amount);
+    return amount ? { kind: "success", value: { ...data, amount } } : { kind: "unavailable" };
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
+export async function editInvoice(
+  client: SupabaseClient<Database>,
+  id: string,
+  revision: number,
+  raw: unknown,
+): Promise<InvoiceMutationResult> {
+  const parsed = validateInvoiceFields(raw);
+  if (!parsed.valid) return { kind: "invalid", errors: parsed.errors };
+  if (!isUuid(id) || !validInvoiceRevision(revision))
+    return { kind: "invalid", errors: { form: "Reload the invoice before saving." } };
+  try {
+    const { data, error } = await client.rpc("edit_unapproved_invoice", {
+      invoice_id: id,
+      expected_revision: revision,
+      fields: { ...parsed.value },
+    });
+    return error ? { kind: "unavailable" } : mutationResult(data);
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
+export async function regenerateInvoice(
+  client: SupabaseClient<Database>,
+  id: string,
+  revision: number,
+  contractRevision: number,
+): Promise<InvoiceMutationResult> {
+  if (!isUuid(id) || !validInvoiceRevision(revision) || !validInvoiceRevision(contractRevision))
+    return { kind: "invalid", errors: { form: "Reload the invoice replacement preview." } };
+  try {
+    const { data, error } = await client.rpc("regenerate_unapproved_invoice", {
+      invoice_id: id,
+      expected_revision: revision,
+      expected_contract_revision: contractRevision,
+    });
+    return error ? { kind: "unavailable" } : mutationResult(data);
   } catch {
     return { kind: "unavailable" };
   }
