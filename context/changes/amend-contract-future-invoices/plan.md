@@ -106,23 +106,23 @@ Use an additive migration. Existing terms become revision zero and existing invo
 
 #### Automated
 
-- [x] 1.1 Migration applies to disposable Supabase and preserves existing invoices and contract IDs.
-- [x] 1.2 Contract persistence and create-replay regressions pass with `npm run test:contracts`.
-- [x] 1.3 Historical catch-up, dispatch concurrency and immutable snapshot regressions pass with `npm run test:invoices`.
-- [x] 1.4 Astro checks, lint and build pass with `npx astro check`, `npm run lint` and `npm run build`.
+- [x] 1.1 Migration applies to disposable Supabase and preserves existing invoices and contract IDs. — 274dfbc
+- [x] 1.2 Contract persistence and create-replay regressions pass with `npm run test:contracts`. — 274dfbc
+- [x] 1.3 Historical catch-up, dispatch concurrency and immutable snapshot regressions pass with `npm run test:invoices`. — 274dfbc
+- [x] 1.4 Astro checks, lint and build pass with `npx astro check`, `npm run lint` and `npm run build`. — 274dfbc
 
 #### Manual
 
-- [x] 1.5 Inspect the disposable database after a same-day edit and catch-up and confirm old, due-today and future periods use the proposed terms.
+- [x] 1.5 Inspect the disposable database after a same-day edit and catch-up and confirm old, due-today and future periods use the proposed terms. — 274dfbc
 
 ### Phase 2: Let employees edit a saved contract
 
 #### Automated
 
-- [ ] 2.1 Contract HTTP, validation, draft and persistence tests pass with `npm run test:contracts`.
-- [ ] 2.2 Invoice regressions pass with `npm run test:invoices`.
-- [ ] 2.3 Astro checks, lint and build pass with `npx astro check`, `npm run lint` and `npm run build`.
+- [x] 2.1 Contract HTTP, validation, draft and persistence tests pass with `npm run test:contracts`.
+- [x] 2.2 Invoice regressions pass with `npm run test:invoices`.
+- [x] 2.3 Astro checks, lint and build pass with `npx astro check`, `npm run lint` and `npm run build`.
 
 #### Manual
 
-- [ ] 2.4 Edit a saved contract as another employee on disposable local Supabase and verify details, retained invoice history, validation feedback and conflict recovery in the browser.
+- [x] 2.4 Edit a saved contract as another employee on disposable local Supabase and verify details, retained invoice history, validation feedback and conflict recovery in the browser.

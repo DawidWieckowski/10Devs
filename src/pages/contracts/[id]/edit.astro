@@ -1,0 +1,52 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Topbar from "@/components/Topbar.astro";
+import ContractForm from "@/components/contracts/ContractForm";
+import { createClient } from "@/lib/supabase";
+import { amendmentForm, contractDetail, contractReference } from "@/lib/contracts/http";
+import { getContract } from "@/lib/contracts/repository";
+
+const id = Astro.params.id ?? "";
+const submitted = Astro.locals.contractAmendment;
+const detail = submitted
+  ? null
+  : await contractDetail(id, async (value) => {
+      const client = createClient(Astro.request.headers, Astro.cookies);
+      return client ? getContract(client, value) : { kind: "unavailable" };
+    });
+const contract = detail?.contract;
+const state = submitted ?? (contract ? amendmentForm(contract) : null);
+const title = state ? "Edit contract" : detail?.status === 404 ? "Contract not found" : "Contract unavailable";
+Astro.response.status = state?.status ?? detail?.status ?? 503;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+
+<Layout title={title}>
+  <div class="bg-cosmic min-h-screen px-4 py-6 text-white">
+    <main class="mx-auto max-w-3xl">
+      <Topbar />
+      <h1 class="mb-3 text-3xl font-bold">{title}</h1>
+      {state ? (
+        <>
+          <p class="mb-3 text-blue-100">{contract ? contractReference(contract) : `CRM-${id}`}</p>
+          <p class="mb-7 text-blue-100">
+            Invoices due through the day you save in Warsaw keep their existing terms. Changes apply to later due dates.
+          </p>
+          <ContractForm
+            state={state}
+            edit={{ id, revision: state.revision }}
+            userId={Astro.locals.user?.id ?? ""}
+            client:load
+          />
+        </>
+      ) : (
+        <>
+          <p role="alert">{detail?.message}</p>
+          <a href="/contracts" class="mt-5 inline-block text-purple-200 underline">
+            Back to contracts
+          </a>
+        </>
+      )}
+    </main>
+  </div>
+</Layout>

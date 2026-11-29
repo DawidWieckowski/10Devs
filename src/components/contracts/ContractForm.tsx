@@ -12,6 +12,7 @@ import {
 interface Props {
   state: ContractFormState;
   userId: string;
+  edit?: { id: string; revision: number | null };
 }
 const fieldClass =
   "mt-1 w-full rounded-lg border border-white/30 bg-slate-900 px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-300";
@@ -51,12 +52,17 @@ function subscribeToDraft(listener: () => void) {
   };
 }
 
-export default function ContractForm({ state, userId }: Props) {
+export default function ContractForm({ state, userId, edit }: Props) {
   const [pending, setPending] = useState(false);
+  const editPath = edit ? `/contracts/${edit.id}/edit` : null;
+  const reloadRequired = Boolean(edit && (edit.revision === null || state.status === 409));
   const serverSubmissionId = state.values.submission_id ?? "";
   const draftSubmissionId = useCallback(
-    () => readContractDraft(draftStorage(), userId, state.status >= 400)?.submission_id ?? serverSubmissionId,
-    [serverSubmissionId, state.status, userId],
+    () =>
+      editPath
+        ? ""
+        : (readContractDraft(draftStorage(), userId, state.status >= 400)?.submission_id ?? serverSubmissionId),
+    [editPath, serverSubmissionId, state.status, userId],
   );
   const submissionId = useSyncExternalStore(subscribeToDraft, draftSubmissionId, () => serverSubmissionId);
   const summary = useRef<HTMLDivElement>(null);
@@ -79,6 +85,16 @@ export default function ContractForm({ state, userId }: Props) {
   }
   const hasErrors = Boolean(state.message) || Object.keys(state.errors).length > 0;
   useEffect(() => {
+    if (editPath) {
+      if (hasErrors) summary.current?.focus();
+      function restoreEdit(event: PageTransitionEvent) {
+        if (event.persisted && editPath) window.location.replace(editPath);
+      }
+      window.addEventListener("pageshow", restoreEdit);
+      return () => {
+        window.removeEventListener("pageshow", restoreEdit);
+      };
+    }
     const storage = draftStorage();
     activateDraftUser(storage, userId);
     window.dispatchEvent(new Event("contract-draft-change"));
@@ -115,35 +131,43 @@ export default function ContractForm({ state, userId }: Props) {
     return () => {
       window.removeEventListener("pageshow", resetPending);
     };
-  }, [hasErrors, state, userId, persistDraft]);
+  }, [editPath, hasErrors, state, userId, persistDraft]);
 
   return (
     <form
       ref={formRef}
       onChange={(event) => {
-        persistDraft(event.currentTarget);
+        if (!edit) persistDraft(event.currentTarget);
       }}
       method="POST"
-      action="/api/contracts"
+      action={edit ? `/api/contracts/${edit.id}` : "/api/contracts"}
       noValidate
       className="space-y-5"
       onSubmit={(event) => {
-        if (pending) {
+        if (pending || reloadRequired) {
           event.preventDefault();
           return;
         }
-        persistDraft(event.currentTarget);
+        if (!edit) persistDraft(event.currentTarget);
         setPending(true);
       }}
     >
-      <input type="hidden" name="submission_id" value={submissionId} />
-      <input type="hidden" name="currency" value="PLN" />
+      {edit ? (
+        <input type="hidden" name="expected_revision" value={edit.revision ?? ""} />
+      ) : (
+        <>
+          <input type="hidden" name="submission_id" value={submissionId} />
+          <input type="hidden" name="currency" value="PLN" />
+        </>
+      )}
       <p className="text-sm text-blue-100">
         Required fields are marked *. Amount is charged on each invoice, not divided over the contract.
       </p>
-      <p ref={draftStatus} role="status" className="text-sm text-blue-100">
-        Your draft stays in this tab while you are signed in.
-      </p>
+      {!edit && (
+        <p ref={draftStatus} role="status" className="text-sm text-blue-100">
+          Your draft stays in this tab while you are signed in.
+        </p>
+      )}
       {hasErrors && (
         <div
           ref={summary}
@@ -169,9 +193,17 @@ export default function ContractForm({ state, userId }: Props) {
               </li>
             ))}
           </ul>
-          <a href="/contracts/new" onClick={discardDraft} className="mt-2 inline-block underline">
-            Start a new contract
-          </a>
+          {editPath ? (
+            reloadRequired && (
+              <a href={editPath} className="mt-2 inline-block underline">
+                Reload contract
+              </a>
+            )
+          ) : (
+            <a href="/contracts/new" onClick={discardDraft} className="mt-2 inline-block underline">
+              Start a new contract
+            </a>
+          )}
         </div>
       )}
       {fields.map((field) => {
@@ -243,19 +275,27 @@ export default function ContractForm({ state, userId }: Props) {
         )}
       </div>
       <p className="text-sm text-blue-100">
-        Past and ended contracts are allowed. End date must be on or after start date.
+        {edit
+          ? "Start date can only change before billing begins, and the new date must be in the future. The end date is inclusive."
+          : "Past and ended contracts are allowed. End date must be on or after start date."}
       </p>
       <div className="flex items-center gap-5">
         <button
           type="submit"
-          disabled={pending}
+          disabled={pending || reloadRequired}
           className="rounded-lg bg-purple-600 px-5 py-3 font-semibold hover:bg-purple-500 disabled:opacity-60"
         >
-          {pending ? "Saving…" : "Save contract"}
+          {pending ? "Saving…" : edit ? "Save changes" : "Save contract"}
         </button>
-        <a href="/contracts/new" onClick={discardDraft} className="underline">
-          Discard draft
-        </a>
+        {edit ? (
+          <a href={`/contracts/${edit.id}`} className="underline">
+            Cancel
+          </a>
+        ) : (
+          <a href="/contracts/new" onClick={discardDraft} className="underline">
+            Discard draft
+          </a>
+        )}
         <a href="/contracts" className="underline">
           Back to contracts
         </a>
