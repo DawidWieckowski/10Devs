@@ -1,10 +1,10 @@
 ---
 change_id: recurring-invoice-catch-up
 title: Receive recurring invoices and recover missed periods
-status: implemented
+status: archived
 created: 2026-11-28
-updated: 2026-11-28
-archived_at: null
+updated: 2026-11-29
+archived_at: 2026-11-29T09:47:10Z
 ---
 
 ## Notes
