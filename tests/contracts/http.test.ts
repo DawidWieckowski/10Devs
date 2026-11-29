@@ -26,6 +26,7 @@ const values = {
 };
 const record: InsuranceContract = {
   ...values,
+  revision: 0,
   id,
   created_by: user,
   created_at: "2026-10-29T12:00:00Z",
