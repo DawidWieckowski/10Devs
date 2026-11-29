@@ -60,6 +60,9 @@ const entries = contract
       {contract ? (
         <>
           <h1 class="mb-6 break-all text-3xl font-bold">Contract {contractReference(contract)}</h1>
+          <a href={`/contracts/${contract.id}/edit`} class="mb-5 inline-block text-purple-200 underline">
+            Edit contract
+          </a>
           <dl class="divide-y divide-white/10 rounded-lg border border-white/20 px-5">
             {entries.map(([label, value]) => (
               <div class="grid gap-1 py-4 sm:grid-cols-2">

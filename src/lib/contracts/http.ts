@@ -1,5 +1,11 @@
-import type { CreateResult, InsuranceContract, ReadResult } from "./repository.js";
-import { isUuid, type ContractErrors, type ContractInput } from "./validation.js";
+import type { AmendmentResult, CreateResult, InsuranceContract, ReadResult } from "./repository.js";
+import {
+  isUuid,
+  validateContractTerms,
+  type ContractErrors,
+  type ContractInput,
+  type ContractTerms,
+} from "./validation.js";
 
 export interface ContractFormState {
   values: Partial<Record<keyof ContractInput, string>>;
@@ -10,6 +16,49 @@ export interface ContractFormState {
 
 type SubmitResult = { response: Response } | { form: ContractFormState };
 type SaveContract = (userId: string, input: unknown) => Promise<CreateResult>;
+
+export interface AmendmentFormState extends ContractFormState {
+  revision: number | null;
+}
+
+type AmendmentResponse = { response: Response; form?: never } | { form: AmendmentFormState; response?: never };
+type SaveAmendment = (id: string, revision: number, terms: ContractTerms) => Promise<AmendmentResult>;
+
+const termsFields = [
+  "customer_name",
+  "customer_address",
+  "customer_email",
+  "customer_phone",
+  "customer_tax_id",
+  "policy_number",
+  "insurance_category",
+  "insured_subject",
+  "amount",
+  "start_date",
+  "end_date",
+  "payment_cycle",
+] as const satisfies readonly (keyof ContractTerms)[];
+
+async function readContractForm(request: Request, fields: readonly string[]) {
+  const form = await request.formData();
+  const raw: Record<string, unknown> = {};
+  const values: ContractFormState["values"] = {};
+  for (const key of fields) {
+    const entries = form.getAll(key);
+    if (entries.length === 0) continue;
+    const entry = entries.length === 1 ? entries[0] : entries;
+    raw[key] = entry;
+    if (key !== "expected_revision" && typeof entry === "string") values[key as keyof ContractInput] = entry;
+  }
+  return { raw, values };
+}
+
+function savedContract(id: string): Response {
+  return new Response(null, {
+    status: 303,
+    headers: { Location: `/contracts/${id}`, "Cache-Control": "private, no-store" },
+  });
+}
 
 export function protectedCrmPath(path: string): boolean {
   return ["/dashboard", "/contracts", "/api/contracts"].some((root) => path === root || path.startsWith(root + "/"));
@@ -35,51 +84,22 @@ export async function submitContract(
   if (request.headers.get("Origin") !== new URL(request.url).origin) {
     return { response: Response.json({ error: "Submit this form from this application." }, { status: 403 }) };
   }
-  const raw: Record<string, unknown> = {};
+  let fields;
   try {
-    const form = await request.formData();
-    for (const key of [
-      "submission_id",
-      "customer_name",
-      "customer_address",
-      "customer_email",
-      "customer_phone",
-      "customer_tax_id",
-      "policy_number",
-      "insurance_category",
-      "insured_subject",
-      "amount",
-      "currency",
-      "start_date",
-      "end_date",
-      "payment_cycle",
-    ]) {
-      const entries = form.getAll(key);
-      if (entries.length) raw[key] = entries.length === 1 ? entries[0] : entries;
-    }
+    fields = await readContractForm(request, ["submission_id", "currency", ...termsFields]);
   } catch {
     return {
       form: { values: {}, errors: { form: "The form could not be read. Re-enter the contract details." }, status: 422 },
     };
   }
-  const values: ContractFormState["values"] = {};
-  for (const [key, value] of Object.entries(raw)) {
-    if (typeof value === "string") values[key as keyof ContractInput] = value;
-  }
+  const { raw, values } = fields;
   let result: CreateResult;
   try {
     result = await save(userId, raw);
   } catch {
     result = { kind: "unavailable" };
   }
-  if (result.kind === "success") {
-    return {
-      response: new Response(null, {
-        status: 303,
-        headers: { Location: `/contracts/${result.value.id}`, "Cache-Control": "private, no-store" },
-      }),
-    };
-  }
+  if (result.kind === "success") return { response: savedContract(result.value.id) };
   if (result.kind === "invalid") return { form: { values, errors: result.errors, status: 422 } };
   if (result.kind === "conflict") {
     return {
@@ -101,6 +121,107 @@ export async function submitContract(
       status: 503,
     },
   };
+}
+
+export async function submitAmendment(
+  request: Request,
+  userId: string | null,
+  id: string,
+  save: SaveAmendment,
+): Promise<AmendmentResponse> {
+  if (!userId) return { response: anonymousCrmResponse("/api/contracts") };
+  const headers = { "Cache-Control": "private, no-store" };
+  if (request.headers.get("Origin") !== new URL(request.url).origin) {
+    return { response: Response.json({ error: "Submit this form from this application." }, { status: 403, headers }) };
+  }
+  const notFound = () => Response.json({ error: "Contract not found." }, { status: 404, headers });
+  if (!isUuid(id)) return { response: notFound() };
+
+  let fields;
+  try {
+    fields = await readContractForm(request, [...termsFields, "expected_revision"]);
+  } catch {
+    return {
+      form: {
+        values: {},
+        errors: { form: "The form could not be read. Reload the edit form." },
+        revision: null,
+        status: 400,
+      },
+    };
+  }
+  const { raw, values } = fields;
+  const submittedRevision = raw.expected_revision;
+  const revision =
+    typeof submittedRevision === "string" && /^\d{1,10}$/.test(submittedRevision)
+      ? Number(submittedRevision)
+      : Number.NaN;
+  const parsed = validateContractTerms(raw);
+  if (!Number.isInteger(revision) || revision > 2147483647) {
+    return {
+      form: {
+        values,
+        errors: { form: "This edit form is invalid. Reload the contract." },
+        revision: null,
+        status: 422,
+      },
+    };
+  }
+  if (!parsed.valid) return { form: { values, errors: parsed.errors, revision, status: 422 } };
+
+  let result: AmendmentResult;
+  try {
+    result = await save(id, revision, parsed.value);
+  } catch {
+    result = { kind: "unavailable" };
+  }
+  switch (result.kind) {
+    case "saved":
+      return { response: savedContract(id) };
+    case "missing":
+      return { response: notFound() };
+    case "stale":
+      return {
+        form: {
+          values,
+          errors: {},
+          revision,
+          status: 409,
+          message: "This contract was changed after you opened it. Reload the contract before saving.",
+        },
+      };
+    case "start_locked":
+      return {
+        form: {
+          values,
+          errors: {
+            start_date: "The start date can only change before billing begins, and the new date must be in the future.",
+          },
+          revision,
+          status: 422,
+        },
+      };
+    case "invalid":
+      return {
+        form: { values, errors: { form: "Review the contract details and try again." }, revision, status: 422 },
+      };
+    case "unavailable":
+      return {
+        form: {
+          values,
+          errors: {},
+          revision,
+          status: 503,
+          message: "Contract storage is temporarily unavailable. Your entries are retained. Try again.",
+        },
+      };
+  }
+}
+
+export function amendmentForm(contract: InsuranceContract): AmendmentFormState {
+  const values: ContractFormState["values"] = {};
+  for (const field of termsFields) values[field] = contract[field] ?? "";
+  return { values, errors: {}, revision: contract.revision, status: 200 };
 }
 
 export async function contractDetail(

@@ -5,6 +5,7 @@ import {
   contractDetail,
   contractReference,
   protectedCrmPath,
+  submitAmendment,
   submitContract,
 } from "../../src/lib/contracts/http.js";
 import type { InsuranceContract } from "../../src/lib/contracts/repository.js";
@@ -36,13 +37,68 @@ const record: InsuranceContract = {
   customer_phone: null,
   customer_tax_id: null,
 };
-function request(input = values, origin: string | null = "https://crm.example") {
+function request(input: Record<string, string> = values, origin: string | null = "https://crm.example") {
   return new Request("https://crm.example/api/contracts", {
     method: "POST",
     headers: origin ? { Origin: origin } : {},
     body: new URLSearchParams(input),
   });
 }
+
+void test("amendment checks access, validates exact terms and requires a matching revision", async () => {
+  const post = (fields: Record<string, string>, origin = "https://crm.example") =>
+    new Request(`https://crm.example/api/contracts/${id}`, {
+      method: "POST",
+      headers: { Origin: origin },
+      body: new URLSearchParams(fields),
+    });
+  const terms = { ...values, amount: "9999999999,99", expected_revision: "7" };
+  const unexpected = () => assert.fail("invalid requests must not write");
+  assert.equal(protectedCrmPath(`/contracts/${id}/edit`), true);
+  assert.equal(protectedCrmPath(`/api/contracts/${id}`), true);
+  assert.equal((await submitAmendment(post(terms), null, id, unexpected)).response?.status, 401);
+  assert.equal(
+    (await submitAmendment(post(terms, "https://other.example"), user, id, unexpected)).response?.status,
+    403,
+  );
+  assert.equal((await submitAmendment(post(terms), user, "invalid", unexpected)).response?.status, 404);
+  const invalid = await submitAmendment(post({ ...terms, amount: "1.234" }), user, id, unexpected);
+  assert.equal(invalid.form?.status, 422);
+  assert.equal(invalid.form.values.amount, "1.234");
+  assert.ok(invalid.form.errors.amount);
+  const badRevision = await submitAmendment(post({ ...terms, expected_revision: "7.1" }), user, id, unexpected);
+  assert.equal(badRevision.form?.status, 422);
+  assert.equal(badRevision.form.revision, null);
+
+  const saved = await submitAmendment(post(terms), user, id, (contractId, revision, input) => {
+    assert.equal(contractId, id);
+    assert.equal(revision, 7);
+    assert.equal(input.amount, "9999999999.99");
+    assert.equal("submission_id" in input, false);
+    return Promise.resolve({ kind: "saved" });
+  });
+  assert.equal(saved.response?.status, 303);
+  assert.equal(saved.response.headers.get("Location"), `/contracts/${id}`);
+});
+
+void test("amendment retains submitted terms and the original revision on write errors", async () => {
+  for (const [kind, status] of [
+    ["stale", 409],
+    ["missing", 404],
+    ["start_locked", 422],
+    ["invalid", 422],
+    ["unavailable", 503],
+  ] as const) {
+    const result = await submitAmendment(request({ ...values, expected_revision: "3" }), user, id, () =>
+      Promise.resolve({ kind }),
+    );
+    assert.equal(result.response?.status ?? result.form?.status, status);
+    if (kind !== "missing") {
+      assert.equal(result.form?.revision, 3);
+      assert.equal(result.form.values.customer_name, values.customer_name);
+    }
+  }
+});
 
 void test("CRM protection uses exact roots and descendants, not prefix collisions", () => {
   for (const path of [
