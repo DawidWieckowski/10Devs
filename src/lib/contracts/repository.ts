@@ -14,18 +14,15 @@ export type CreateResult =
 
 // PostgreSQL casts before JSON serialization, preventing numeric -> JS number conversion.
 const columns =
-  "id,submission_id,created_by,created_at,policy_number,customer_name,customer_address,customer_email,customer_phone,customer_tax_id,insurance_category,insured_subject,amount::text,currency,start_date,end_date,payment_cycle";
+  "id,submission_id,created_by,created_at,revision,policy_number,customer_name,customer_address,customer_email,customer_phone,customer_tax_id,insurance_category,insured_subject,amount::text,currency,start_date,end_date,payment_cycle";
 
 function exactContract(row: Omit<Row, "amount"> & { amount: string }): InsuranceContract | null {
   const amount = normalizeAmount(row.amount);
   return amount ? { ...row, amount } : null;
 }
 
-function sameInput(saved: InsuranceContract, input: ContractInput, userId: string): boolean {
-  return (
-    saved.created_by === userId &&
-    (Object.keys(input) as (keyof ContractInput)[]).every((key) => saved[key] === input[key])
-  );
+function editableTerms({ submission_id: submissionId, currency, ...terms }: ContractInput) {
+  return { submissionId, currency, terms };
 }
 
 export async function createContract(client: Client, userId: string, raw: unknown): Promise<CreateResult> {
@@ -52,7 +49,11 @@ export async function createContract(client: Client, userId: string, raw: unknow
     if (existing.error || !existing.data) return { kind: "unavailable" };
     const value = exactContract(existing.data);
     if (!value) return { kind: "unavailable" };
-    return sameInput(value, input, userId) ? { kind: "success", value, created: false } : { kind: "conflict" };
+    if (value.created_by !== userId) return { kind: "conflict" };
+    const { submissionId, terms } = editableTerms(input);
+    const match = await client.rpc("match_contract_submission", { submission: submissionId, terms });
+    if (match.error) return { kind: "unavailable" };
+    return match.data ? { kind: "success", value, created: false } : { kind: "conflict" };
   } catch {
     return { kind: "unavailable" };
   }

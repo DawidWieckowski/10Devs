@@ -222,7 +222,7 @@ void test("injected invoice failure rolls back the authenticated contract insert
       end if;
     end $$;
     rollback;`;
-  const config = readFileSync("supabase/config.toml", "utf8");
+  const config = readFileSync(process.env.INVOICE_TEST_SUPABASE_CONFIG ?? "supabase/config.toml", "utf8");
   const projectId = /^project_id = "([a-zA-Z0-9_-]+)"\r?$/m.exec(config)?.[1];
   assert.ok(projectId, "A local Supabase project ID is required");
   execFileSync(
@@ -358,4 +358,145 @@ void test("recurring dispatcher fills missing periods for all cycles and preserv
     );
     if (contract === monthly) assert.equal(rows.data[0].id, first.id);
   }
+});
+
+void test("amendment preserves due-today terms and uses new terms for later dates", async () => {
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date());
+  const original = input({ start_date: today, end_date: "2090-12-31", amount: "12.34" });
+  const contract = await save(original);
+  assert.equal((await admin.from("invoices").delete().eq("contract_id", contract.id)).error, null);
+  // Revision input excludes create-only fields.
+  const terms = Object.fromEntries(
+    Object.entries(original).filter(([key]) => key !== "submission_id" && key !== "currency"),
+  );
+  const client = accounts[1].client;
+  const args = { contract_id: contract.id, expected_revision: 0, terms: { ...terms, amount: "56.78" } };
+  assert.ok((await anonymous.rpc("amend_contract", args)).error);
+  const amended = await client.rpc("amend_contract", args);
+  assert.equal(amended.error, null);
+  assert.equal(amended.data, "saved");
+  assert.equal((await client.rpc("amend_contract", args)).data, "stale");
+  const writes = await Promise.all([
+    client.rpc("amend_contract", { ...args, expected_revision: 1 }),
+    client.rpc("amend_contract", { ...args, expected_revision: 1, terms: { ...terms, amount: "90.12" } }),
+  ]);
+  assert.ok(writes.every(({ error }) => error === null));
+  assert.ok(writes.every(({ data }) => data === "saved" || data === "stale"));
+  assert.equal(writes[1].data, "saved");
+  assert.equal(
+    (
+      await client.rpc("amend_contract", {
+        ...args,
+        expected_revision: 2,
+        terms: { ...terms, start_date: "2090-01-01" },
+      })
+    ).data,
+    "start_locked",
+  );
+  const replay = await save(original);
+  assert.equal(replay.id, contract.id);
+  assert.equal(replay.amount, "90.12");
+
+  const future = new Date(today + "T12:00:00Z");
+  future.setUTCDate(future.getUTCDate() + 62);
+  const result = await admin.rpc("generate_due_invoices", { scheduled_at: future.toISOString() });
+  assert.equal(result.error, null);
+  const rows = await client
+    .from("invoices")
+    .select("due_date,amount::text")
+    .eq("contract_id", contract.id)
+    .order("due_date");
+  assert.equal(rows.error, null);
+  assert.deepEqual(rows.data[0], { due_date: today, amount: "12.34" });
+  assert.ok(rows.data.length > 1);
+  assert.ok(rows.data.slice(1).every((row) => row.amount === "90.12"));
+});
+
+void test("amended schedules keep a multi-batch historical backlog and the original anchor", async () => {
+  const cutoff = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Warsaw" }).format(new Date());
+  const year = Number(cutoff.slice(0, 4));
+  const start = year - 10 + "-01-31";
+  const end = year + 2 + "-01-31";
+  const original = input({ start_date: start, end_date: end, amount: "10.00" });
+  const contract = await save(original);
+  const first = await read(contract.id);
+  const { submission_id: submission, currency, ...terms } = original;
+  assert.ok(submission && currency);
+  const client = accounts[1].client;
+  const args = {
+    contract_id: contract.id,
+    expected_revision: 0,
+    terms: { ...terms, payment_cycle: "semiannual", end_date: year + 1 + "-07-31", amount: "20.00" },
+  };
+
+  async function dispatch(at) {
+    const result = await admin.rpc("generate_due_invoices", { scheduled_at: at + "T12:00:00Z" });
+    assert.equal(result.error, null);
+    return result.data;
+  }
+
+  const [edit, generated] = await Promise.all([client.rpc("amend_contract", args), dispatch(cutoff)]);
+  assert.equal(edit.error, null);
+  assert.equal(edit.data, "saved");
+  assert.ok(generated === 0 || generated === 100);
+  const after = year + 2 + "-02-01";
+  let drained = false;
+  for (let batch = 0; batch < 5; batch++) {
+    if ((await dispatch(after)) === 0) {
+      drained = true;
+      break;
+    }
+  }
+  assert.ok(drained);
+
+  const rows = await client
+    .from("invoices")
+    .select("id,due_date,amount::text,payment_cycle")
+    .eq("contract_id", contract.id)
+    .order("due_date");
+  assert.equal(rows.error, null);
+  const expected = [];
+  for (let offset = 0; offset < 144; offset++) {
+    const date = new Date(Date.UTC(year - 10, offset + 1, 0)).toISOString().slice(0, 10);
+    if (date <= cutoff) expected.push([date, "10.00", "monthly"]);
+    else if (offset % 6 === 0 && date <= args.terms.end_date) expected.push([date, "20.00", "semiannual"]);
+  }
+  assert.deepEqual(
+    rows.data.map((row) => [row.due_date, row.amount, row.payment_cycle]),
+    expected,
+  );
+  assert.equal(rows.data[0].id, first.id);
+});
+
+void test("moving a future start and extending the end recovers only the new schedule", async () => {
+  const year = new Date().getUTCFullYear() + 3;
+  const oldStart = year + "-09-30";
+  const original = input({ start_date: oldStart, end_date: oldStart });
+  const contract = await save(original);
+  const { submission_id: submission, currency, ...terms } = original;
+  assert.ok(submission && currency);
+  const newStart = year + "-10-31";
+  const end = year + 1 + "-01-31";
+  const client = accounts[1].client;
+  assert.equal(
+    (
+      await client.rpc("amend_contract", {
+        contract_id: contract.id,
+        expected_revision: 0,
+        terms: { ...terms, start_date: newStart, end_date: end },
+      })
+    ).data,
+    "saved",
+  );
+  const dispatched = await admin.rpc("generate_due_first_invoices", { scheduled_at: end + "T12:00:00Z" });
+  assert.equal(dispatched.error, null);
+  const first = await read(contract.id);
+  assert.equal(first.due_date, newStart);
+  assert.equal((await admin.rpc("generate_due_invoices", { scheduled_at: end + "T12:00:00Z" })).error, null);
+  const rows = await client.from("invoices").select("due_date").eq("contract_id", contract.id).order("due_date");
+  assert.equal(rows.error, null);
+  assert.deepEqual(
+    rows.data.map((row) => row.due_date),
+    [newStart, year + "-11-30", year + "-12-31", end],
+  );
 });
