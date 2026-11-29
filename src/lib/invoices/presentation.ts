@@ -1,3 +1,4 @@
+import type { InsuranceContract } from "../contracts/repository.js";
 import type { ReadResult } from "../contracts/repository.js";
 import type { Invoice } from "./repository.js";
 
@@ -41,4 +42,21 @@ export function invoiceEntries(invoice: Invoice): [string, string][] {
     ["Payment cycle", invoice.payment_cycle],
     ["Amount", invoice.amount + " " + invoice.currency],
   ];
+}
+
+export function replacementInvoice(invoice: Invoice, contract: InsuranceContract): Invoice {
+  return {
+    ...invoice,
+    customer_name: contract.customer_name,
+    customer_address: contract.customer_address,
+    customer_email: contract.customer_email,
+    customer_phone: contract.customer_phone,
+    customer_tax_id: contract.customer_tax_id,
+    insurance_category: contract.insurance_category,
+    insured_subject: contract.insured_subject,
+    policy_number: contract.policy_number,
+    payment_cycle: contract.payment_cycle,
+    amount: contract.amount,
+    currency: contract.currency,
+  };
 }

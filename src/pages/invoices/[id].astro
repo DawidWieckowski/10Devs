@@ -1,0 +1,69 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Topbar from "@/components/Topbar.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase";
+import { getInvoice } from "@/lib/invoices/repository";
+import { invoiceDetail } from "@/lib/invoices/http";
+import { invoiceEntries } from "@/lib/invoices/presentation";
+const id = Astro.params.id ?? "";
+const client = createClient(Astro.request.headers, Astro.cookies);
+const detail = await invoiceDetail(id, (value) =>
+  client ? getInvoice(client, value) : Promise.resolve({ kind: "unavailable" }),
+);
+const invoice = detail.invoice;
+Astro.response.status = detail.status;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+
+<Layout title={invoice ? "Invoice " + invoice.id : detail.status === 404 ? "Invoice not found" : "Invoice unavailable"}>
+  <div class="dark min-h-screen bg-background px-4 py-6 text-foreground">
+    <main class="mx-auto max-w-3xl">
+      <Topbar />
+      <h1 class="mb-5 break-words text-3xl font-bold">{invoice ? "Invoice " + invoice.id : "Invoice unavailable"}</h1>
+      {invoice ? (
+        <>
+          <a class="mb-5 inline-block underline" href={"/contracts/" + invoice.contract_id}>
+            Back to contract
+          </a>
+          <dl
+            class="divide-y divide-border rounded-lg border border-border bg-card px-5 text-card-foreground"
+            data-invoice-id={invoice.id}
+          >
+            {invoiceEntries(invoice).map(([label, value]) => (
+              <div class="grid gap-1 py-3 sm:grid-cols-2">
+                <dt class="font-semibold">{label}</dt>
+                <dd class="break-words whitespace-pre-wrap">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <p class="mt-4 text-sm text-muted-foreground">
+            Saved invoice details are independent of the contract. Corrections and replacement keep this invoice's
+            identity and due date.
+          </p>
+          {invoice.status === "unapproved" ? (
+            <nav class="mt-5 flex flex-wrap gap-3" aria-label="Invoice actions">
+              <a class={buttonVariants()} href={"/invoices/" + invoice.id + "/edit"}>
+                Edit invoice
+              </a>
+              <a class={buttonVariants({ variant: "outline" })} href={"/invoices/" + invoice.id + "/regenerate"}>
+                Preview regeneration
+              </a>
+            </nav>
+          ) : (
+            <p class="mt-4" role="status">
+              This invoice is not editable.
+            </p>
+          )}
+        </>
+      ) : (
+        <>
+          <p role="alert">{detail.message}</p>
+          <a class="mt-5 inline-block underline" href="/contracts">
+            Back to contracts
+          </a>
+        </>
+      )}
+    </main>
+  </div>
+</Layout>

@@ -109,14 +109,35 @@ void test("CRM protection uses exact roots and descendants, not prefix collision
     `/contracts/${id}`,
     "/api/contracts",
     "/api/contracts/child",
+    "/invoices",
+    `/invoices/${id}`,
+    `/invoices/${id}/edit`,
+    `/invoices/${id}/regenerate`,
+    "/api/invoices",
+    `/api/invoices/${id}`,
+    `/api/invoices/${id}/regenerate`,
   ])
     assert.equal(protectedCrmPath(path), true, path);
-  for (const path of ["/", "/auth/signin", "/dashboard-extra", "/contracts-extra", "/api/contracts-extra"])
+  for (const path of [
+    "/",
+    "/auth/signin",
+    "/dashboard-extra",
+    "/contracts-extra",
+    "/api/contracts-extra",
+    "/invoices-extra",
+    "/api/invoices-extra",
+  ])
     assert.equal(protectedCrmPath(path), false, path);
   const page = anonymousCrmResponse("/contracts");
   assert.equal(page.status, 401);
   assert.match(page.headers.get("Content-Type") ?? "", /text\/html/);
   assert.equal(anonymousCrmResponse("/api/contracts").status, 401);
+  for (const path of ["/api/invoices", `/api/invoices/${id}/regenerate`]) {
+    const denied = anonymousCrmResponse(path);
+    assert.equal(denied.status, 401);
+    assert.match(denied.headers.get("Content-Type") ?? "", /application\/json/);
+    assert.equal(denied.headers.get("Cache-Control"), "private, no-store");
+  }
 });
 
 void test("anonymous submissions and foreign or absent origins cannot call persistence", async () => {

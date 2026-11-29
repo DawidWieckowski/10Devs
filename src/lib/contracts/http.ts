@@ -61,12 +61,14 @@ function savedContract(id: string): Response {
 }
 
 export function protectedCrmPath(path: string): boolean {
-  return ["/dashboard", "/contracts", "/api/contracts"].some((root) => path === root || path.startsWith(root + "/"));
+  return ["/dashboard", "/contracts", "/api/contracts", "/invoices", "/api/invoices"].some(
+    (root) => path === root || path.startsWith(root + "/"),
+  );
 }
 
 export function anonymousCrmResponse(path: string): Response {
   const headers = { "Cache-Control": "private, no-store" };
-  if (path === "/api/contracts" || path.startsWith("/api/contracts/")) {
+  if (["/api/contracts", "/api/invoices"].some((root) => path === root || path.startsWith(root + "/"))) {
     return Response.json({ error: "Sign in to access the CRM." }, { status: 401, headers });
   }
   return new Response(

@@ -1,6 +1,7 @@
+import type { InsuranceContract } from "../../src/lib/contracts/repository.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { firstInvoiceState, invoiceEntries } from "../../src/lib/invoices/presentation.js";
+import { firstInvoiceState, invoiceEntries, replacementInvoice } from "../../src/lib/invoices/presentation.js";
 import type { Invoice } from "../../src/lib/invoices/repository.js";
 
 const invoice: Invoice = {
@@ -64,4 +65,42 @@ void test("optional snapshot blanks have explicit display values", () => {
     }),
   );
   for (const field of ["Email", "Phone", "Tax ID", "Policy number"]) assert.equal(entries[field], "Not supplied");
+});
+
+void test("regeneration presentation copies current snapshot fields while preserving invoice identity and original due date", () => {
+  const contract: InsuranceContract = {
+    ...invoice,
+    id: invoice.contract_id,
+    created_by: invoice.id,
+    submission_id: invoice.id,
+    start_date: "2024-06-01",
+    end_date: "2027-06-01",
+    revision: 9,
+    customer_name: "Current customer",
+    customer_address: "Current address",
+    customer_email: null,
+    customer_phone: null,
+    customer_tax_id: null,
+    insurance_category: "Property",
+    insured_subject: "Current property",
+    policy_number: null,
+    payment_cycle: "annual",
+    amount: "0.01",
+  };
+  const replacement = replacementInvoice(invoice, contract);
+  assert.equal(replacement.id, invoice.id);
+  assert.equal(replacement.contract_id, invoice.contract_id);
+  assert.equal(replacement.due_date, invoice.due_date);
+  assert.equal(replacement.created_at, invoice.created_at);
+  assert.equal(replacement.revision, invoice.revision);
+  assert.equal(replacement.customer_name, contract.customer_name);
+  assert.equal(replacement.customer_address, contract.customer_address);
+  assert.equal(replacement.customer_email, null);
+  assert.equal(replacement.customer_phone, null);
+  assert.equal(replacement.customer_tax_id, null);
+  assert.equal(replacement.policy_number, null);
+  assert.equal(replacement.insurance_category, contract.insurance_category);
+  assert.equal(replacement.insured_subject, contract.insured_subject);
+  assert.equal(replacement.payment_cycle, "annual");
+  assert.equal(Object.fromEntries(invoiceEntries(replacement)).Amount, "0.01 PLN");
 });

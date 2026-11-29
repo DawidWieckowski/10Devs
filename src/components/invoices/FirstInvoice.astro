@@ -27,6 +27,9 @@ const { state } = Astro.props;
           </div>
         ))}
       </dl>
+      <a class="mt-4 inline-block underline" href={`/invoices/${state.invoice.id}`}>
+        Open invoice
+      </a>
     </>
   ) : state.kind === "pending" ? (
     <p>

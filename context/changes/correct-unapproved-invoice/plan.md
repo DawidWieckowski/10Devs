@@ -208,22 +208,22 @@ Add a migration after the existing four contract/invoice migrations; preserve de
 
 #### Automated
 
-- [x] 1.1 Fresh migration applies to disposable local Supabase and preserves existing contract/invoice IDs and values apart from the new zero revision: `npx.cmd supabase db reset --local` plus the seeded migration-preservation probe.
-- [x] 1.2 Invoice validation/persistence and contract regressions pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [x] 1.3 Types and lint pass: `npx.cmd astro check` and `npm.cmd run lint`.
+- [x] 1.1 Fresh migration applies to disposable local Supabase and preserves existing contract/invoice IDs and values apart from the new zero revision: `npx.cmd supabase db reset --local` plus the seeded migration-preservation probe. — a4355d3
+- [x] 1.2 Invoice validation/persistence and contract regressions pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`. — a4355d3
+- [x] 1.3 Types and lint pass: `npx.cmd astro check` and `npm.cmd run lint`. — a4355d3
 
 ### Phase 2: Employee invoice flow
 
 #### Automated
 
-- [ ] 2.1 Build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
-- [ ] 2.2 Invoice HTTP/presentation/validation/persistence and contract tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [ ] 2.3 Ordinary local access and existing contract/invoice smoke pass: `npm.cmd run smoke` and `npm.cmd run smoke:contracts`.
+- [x] 2.1 Build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
+- [x] 2.2 Invoice HTTP/presentation/validation/persistence and contract tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
+- [x] 2.3 Ordinary local access and existing contract/invoice smoke pass: `npm.cmd run smoke` and `npm.cmd run smoke:contracts`.
 
 #### Manual
 
-- [ ] 2.4 As each local employee, open first and recurring invoices, edit approved fields, verify fixed billing context, exact amounts after refresh, keyboard navigation, validation feedback and stale-edit reload recovery.
-- [ ] 2.5 Preview regeneration from an amended current contract, confirm the exact replacement and loss warning, cancel without writes, and verify that an invoice or contract change requires a fresh preview.
+- [x] 2.4 As each local employee, open first and recurring invoices, edit approved fields, verify fixed billing context, exact amounts after refresh, keyboard navigation, validation feedback and stale-edit reload recovery.
+- [x] 2.5 Preview regeneration from an amended current contract, confirm the exact replacement and loss warning, cancel without writes, and verify that an invoice or contract change requires a fresh preview.
 
 ### Phase 3: End-to-end verification
 

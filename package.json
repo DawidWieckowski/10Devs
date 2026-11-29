@@ -16,7 +16,7 @@
     "test:contracts": "tsc -p tsconfig.contract-tests.json && node --test .test-build/tests/contracts/validation.test.js tests/contracts/persistence.test.mjs .test-build/tests/contracts/http.test.js .test-build/tests/contracts/draft.test.js tests/contracts/local-targets.test.mjs tests/contracts/smoke-binding.test.mjs",
     "test:contracts:unit": "tsc -p tsconfig.contract-tests.json && node --test .test-build/tests/contracts/validation.test.js .test-build/tests/contracts/http.test.js .test-build/tests/contracts/draft.test.js",
     "smoke:contracts": "node scripts/smoke-contracts.mjs",
-    "test:invoices": "tsc -p tsconfig.contract-tests.json && node --test tests/invoices/persistence.test.mjs .test-build/tests/invoices/presentation.test.js .test-build/tests/invoices/scheduler.test.js tests/invoices/local-targets.test.mjs .test-build/tests/invoices/validation.test.js",
+    "test:invoices": "tsc -p tsconfig.contract-tests.json && node --test tests/invoices/persistence.test.mjs .test-build/tests/invoices/presentation.test.js .test-build/tests/invoices/scheduler.test.js tests/invoices/local-targets.test.mjs .test-build/tests/invoices/validation.test.js .test-build/tests/invoices/http.test.js",
     "smoke:invoices": "node scripts/smoke-invoices.mjs"
   },
   "dependencies": {

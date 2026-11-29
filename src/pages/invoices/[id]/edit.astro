@@ -1,0 +1,59 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Topbar from "@/components/Topbar.astro";
+import InvoiceForm from "@/components/invoices/InvoiceForm";
+import { createClient } from "@/lib/supabase";
+import { getInvoice } from "@/lib/invoices/repository";
+import { invoiceDetail, invoiceEditForm } from "@/lib/invoices/http";
+const id = Astro.params.id ?? "";
+const client = createClient(Astro.request.headers, Astro.cookies);
+const detail = await invoiceDetail(id, (value) =>
+  client ? getInvoice(client, value) : Promise.resolve({ kind: "unavailable" }),
+);
+const invoice = detail.invoice;
+const state = Astro.locals.invoiceEdit ?? (invoice ? invoiceEditForm(invoice) : null);
+Astro.response.status = state?.status ?? detail.status;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+
+<Layout title="Edit invoice">
+  <div class="dark min-h-screen bg-background px-4 py-6 text-foreground">
+    <main class="mx-auto max-w-3xl">
+      <Topbar />
+      <h1 class="mb-4 text-3xl font-bold">Edit invoice</h1>
+      {state ? (
+        <>
+          <p class="mb-3 break-words text-sm text-muted-foreground">Invoice {id}</p>
+          {invoice ? (
+            <dl class="mb-6 grid gap-2 rounded-lg border border-border bg-card p-4 text-card-foreground sm:grid-cols-2">
+              <dt class="font-semibold">Due date</dt>
+              <dd>{invoice.due_date}</dd>
+              <dt class="font-semibold">Payment cycle (read-only)</dt>
+              <dd>{invoice.payment_cycle}</dd>
+              <dt class="font-semibold">Currency (read-only)</dt>
+              <dd>{invoice.currency}</dd>
+              <dt class="font-semibold">Contract</dt>
+              <dd>
+                <a class="break-words underline" href={"/contracts/" + invoice.contract_id}>
+                  {invoice.contract_id}
+                </a>
+              </dd>
+            </dl>
+          ) : (
+            <p class="mb-6" role="status">
+              Billing context is temporarily unavailable. Your submitted corrections are retained.
+            </p>
+          )}
+          <InvoiceForm id={id} state={state} client:load />
+        </>
+      ) : (
+        <>
+          <p role="alert">{detail.message}</p>
+          <a class="mt-5 inline-block underline" href="/contracts">
+            Back to contracts
+          </a>
+        </>
+      )}
+    </main>
+  </div>
+</Layout>

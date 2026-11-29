@@ -1,0 +1,262 @@
+import { anonymousCrmResponse } from "../contracts/http.js";
+import type { InsuranceContract, ReadResult } from "../contracts/repository.js";
+import { isUuid } from "../contracts/validation.js";
+import type { Invoice, InvoiceMutationResult } from "./repository.js";
+import { replacementInvoice } from "./presentation.js";
+import {
+  invoiceEditableFields,
+  validInvoiceRevision,
+  validateInvoiceFields,
+  type InvoiceErrors,
+  type InvoiceFields,
+} from "./validation.js";
+
+export interface InvoiceFormState {
+  values: Partial<Record<keyof InvoiceFields, string>>;
+  errors: InvoiceErrors;
+  revision: number | null;
+  status: number;
+  reloadRequired: boolean;
+  message?: string;
+}
+export interface InvoiceRegenerationState {
+  status: number;
+  message: string;
+  reloadRequired: true;
+}
+type EditResponse = { response: Response; form?: never } | { form: InvoiceFormState; response?: never };
+type RegenerationResponse = { response: Response; form?: never } | { form: InvoiceRegenerationState; response?: never };
+type Edit = (id: string, revision: number, fields: InvoiceFields) => Promise<InvoiceMutationResult>;
+type Regenerate = (id: string, revision: number, contractRevision: number) => Promise<InvoiceMutationResult>;
+const headers = { "Cache-Control": "private, no-store" };
+function saved(id: string): Response {
+  return new Response(null, { status: 303, headers: { ...headers, Location: "/invoices/" + id } });
+}
+function missing(): Response {
+  return Response.json({ error: "Invoice not found." }, { status: 404, headers });
+}
+function boundary(request: Request, userId: string | null, id: string): Response | null {
+  if (!userId) return anonymousCrmResponse("/api/invoices");
+  if (request.headers.get("Origin") !== new URL(request.url).origin)
+    return Response.json({ error: "Submit this form from this application." }, { status: 403, headers });
+  return isUuid(id) ? null : missing();
+}
+function revision(value: unknown): number | null {
+  if (typeof value !== "string" || !/^\d{1,10}$/.test(value)) return null;
+  const parsed = Number(value);
+  return validInvoiceRevision(parsed) ? parsed : null;
+}
+async function readForm(request: Request, allowed: readonly string[]) {
+  const form = await request.formData();
+  const raw: Record<string, unknown> = {};
+  let unknown = false;
+  for (const key of form.keys()) {
+    if (!allowed.includes(key)) unknown = true;
+    const entries = form.getAll(key);
+    raw[key] = entries.length === 1 ? entries[0] : entries;
+  }
+  return { raw, unknown };
+}
+export function invoiceEditForm(invoice: Invoice): InvoiceFormState {
+  const values: InvoiceFormState["values"] = {};
+  for (const field of invoiceEditableFields) values[field] = invoice[field] ?? "";
+  const editable = invoice.status === "unapproved";
+  return {
+    values,
+    errors: {},
+    revision: invoice.revision,
+    status: editable ? 200 : 409,
+    reloadRequired: !editable,
+    ...(editable ? {} : { message: "This invoice is no longer editable. Reload its details." }),
+  };
+}
+export async function submitInvoiceEdit(
+  request: Request,
+  userId: string | null,
+  id: string,
+  edit: Edit,
+): Promise<EditResponse> {
+  const denied = boundary(request, userId, id);
+  if (denied) return { response: denied };
+  let read;
+  try {
+    read = await readForm(request, [...invoiceEditableFields, "expected_revision"]);
+  } catch {
+    return {
+      form: {
+        values: {},
+        errors: { form: "The form could not be read. Reload the invoice edit form." },
+        revision: null,
+        status: 400,
+        reloadRequired: true,
+      },
+    };
+  }
+  const values: InvoiceFormState["values"] = {};
+  const fields: Record<string, unknown> = {};
+  for (const field of invoiceEditableFields) {
+    fields[field] = read.raw[field];
+    if (typeof read.raw[field] === "string") values[field] = read.raw[field];
+  }
+  const expected = revision(read.raw.expected_revision);
+  const base = { values, revision: expected, reloadRequired: false };
+  if (expected === null)
+    return {
+      form: {
+        ...base,
+        errors: { form: "This edit form is invalid. Reload the invoice before saving." },
+        status: 422,
+        reloadRequired: true,
+      },
+    };
+  if (read.unknown)
+    return { form: { ...base, errors: { form: "Only the invoice correction fields can be changed." }, status: 422 } };
+  const parsed = validateInvoiceFields(fields);
+  if (!parsed.valid) return { form: { ...base, errors: parsed.errors, status: 422 } };
+  let result: InvoiceMutationResult;
+  try {
+    result = await edit(id, expected, parsed.value);
+  } catch {
+    result = { kind: "unavailable" };
+  }
+  switch (result.kind) {
+    case "saved":
+      return { response: saved(id) };
+    case "missing":
+      return { response: missing() };
+    case "invalid":
+      return { form: { ...base, errors: result.errors, status: 422 } };
+    case "stale":
+      return {
+        form: {
+          ...base,
+          errors: {},
+          status: 409,
+          reloadRequired: true,
+          message:
+            "This invoice changed after you opened it. Your entries are retained. Reload the invoice before saving.",
+        },
+      };
+    case "not_editable":
+      return {
+        form: {
+          ...base,
+          errors: {},
+          status: 409,
+          reloadRequired: true,
+          message: "This invoice is no longer editable. Your entries are retained. Reload its details.",
+        },
+      };
+    case "unavailable":
+      return {
+        form: {
+          ...base,
+          errors: {},
+          status: 503,
+          message: "Invoice storage is temporarily unavailable. Your entries are retained. Try again.",
+        },
+      };
+  }
+}
+export async function submitInvoiceRegeneration(
+  request: Request,
+  userId: string | null,
+  id: string,
+  regenerate: Regenerate,
+): Promise<RegenerationResponse> {
+  const denied = boundary(request, userId, id);
+  if (denied) return { response: denied };
+  const failure = (status: number, message: string): RegenerationResponse => ({
+    form: { status, message, reloadRequired: true },
+  });
+  let read;
+  try {
+    read = await readForm(request, ["expected_revision", "expected_contract_revision", "action"]);
+  } catch {
+    return failure(400, "The confirmation could not be read. Open a fresh replacement preview.");
+  }
+  const expected = revision(read.raw.expected_revision);
+  const expectedContract = revision(read.raw.expected_contract_revision);
+  if (read.unknown || expected === null || expectedContract === null || read.raw.action !== "confirm")
+    return failure(422, "Confirm the replacement from a fresh invoice preview.");
+  let result: InvoiceMutationResult;
+  try {
+    result = await regenerate(id, expected, expectedContract);
+  } catch {
+    result = { kind: "unavailable" };
+  }
+  switch (result.kind) {
+    case "saved":
+      return { response: saved(id) };
+    case "missing":
+      return { response: missing() };
+    case "stale":
+      return failure(
+        409,
+        "The invoice or contract changed after this preview. Nothing was replaced. Open a fresh preview before confirming.",
+      );
+    case "not_editable":
+      return failure(409, "This invoice is no longer editable. Nothing was replaced. Reload its details.");
+    case "invalid":
+      return failure(422, "The replacement could not be applied. Nothing was replaced. Open a fresh preview.");
+    case "unavailable":
+      return failure(503, "Invoice storage is temporarily unavailable. Open a fresh preview before trying again.");
+  }
+}
+export async function invoiceDetail(
+  id: string,
+  load: (id: string) => Promise<ReadResult<Invoice | null>>,
+): Promise<{ status: number; invoice: Invoice | null; message: string | null }> {
+  if (!isUuid(id)) return { status: 404, invoice: null, message: "Invoice not found." };
+  try {
+    const result = await load(id);
+    if (result.kind === "unavailable")
+      return { status: 503, invoice: null, message: "Invoice information is temporarily unavailable. Please retry." };
+    return result.value
+      ? { status: 200, invoice: result.value, message: null }
+      : { status: 404, invoice: null, message: "Invoice not found." };
+  } catch {
+    return { status: 503, invoice: null, message: "Invoice information is temporarily unavailable. Please retry." };
+  }
+}
+export async function regenerationPreview(
+  id: string,
+  loadInvoice: (id: string) => Promise<ReadResult<Invoice | null>>,
+  loadContract: (id: string) => Promise<ReadResult<InsuranceContract | null>>,
+): Promise<{
+  status: number;
+  invoice: Invoice | null;
+  contract: InsuranceContract | null;
+  replacement: Invoice | null;
+  message: string | null;
+}> {
+  const detail = await invoiceDetail(id, loadInvoice);
+  const invoice = detail.invoice;
+  const empty = { invoice, contract: null, replacement: null };
+  if (!invoice) return { ...empty, status: detail.status, message: detail.message };
+  if (invoice.status !== "unapproved") return { ...empty, status: 409, message: "This invoice is no longer editable." };
+  try {
+    const result = await loadContract(invoice.contract_id);
+    if (result.kind === "unavailable")
+      return {
+        ...empty,
+        status: 503,
+        message: "Current contract details are unavailable. No replacement can be confirmed.",
+      };
+    if (!result.value)
+      return { ...empty, status: 404, message: "The linked contract was not found. No replacement can be confirmed." };
+    return {
+      status: 200,
+      invoice,
+      contract: result.value,
+      replacement: replacementInvoice(invoice, result.value),
+      message: null,
+    };
+  } catch {
+    return {
+      ...empty,
+      status: 503,
+      message: "Current contract details are unavailable. No replacement can be confirmed.",
+    };
+  }
+}
