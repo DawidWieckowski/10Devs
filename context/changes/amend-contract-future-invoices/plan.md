@@ -119,10 +119,10 @@ Use an additive migration. Existing terms become revision zero and existing invo
 
 #### Automated
 
-- [x] 2.1 Contract HTTP, validation, draft and persistence tests pass with `npm run test:contracts`.
-- [x] 2.2 Invoice regressions pass with `npm run test:invoices`.
-- [x] 2.3 Astro checks, lint and build pass with `npx astro check`, `npm run lint` and `npm run build`.
+- [x] 2.1 Contract HTTP, validation, draft and persistence tests pass with `npm run test:contracts`. — 0ad547b
+- [x] 2.2 Invoice regressions pass with `npm run test:invoices`. — 0ad547b
+- [x] 2.3 Astro checks, lint and build pass with `npx astro check`, `npm run lint` and `npm run build`. — 0ad547b
 
 #### Manual
 
-- [x] 2.4 Edit a saved contract as another employee on disposable local Supabase and verify details, retained invoice history, validation feedback and conflict recovery in the browser.
+- [x] 2.4 Edit a saved contract as another employee on disposable local Supabase and verify details, retained invoice history, validation feedback and conflict recovery in the browser. — 0ad547b
