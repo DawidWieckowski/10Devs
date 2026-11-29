@@ -31,3 +31,33 @@ export async function getFirstInvoice(
     return { kind: "unavailable" };
   }
 }
+
+export const recurringInvoicePageSize = 10;
+
+export async function getRecurringInvoices(
+  client: SupabaseClient<Database>,
+  contractId: string,
+  after: string,
+): Promise<ReadResult<{ invoices: Invoice[]; next: string | null }>> {
+  try {
+    const { data, error } = await client
+      .from("invoices")
+      .select(columns)
+      .eq("contract_id", contractId)
+      .gt("due_date", after)
+      .order("due_date", { ascending: true })
+      .limit(recurringInvoicePageSize + 1);
+    if (error) return { kind: "unavailable" };
+
+    const invoices: Invoice[] = [];
+    for (const row of data.slice(0, recurringInvoicePageSize)) {
+      const amount = normalizeAmount(row.amount);
+      if (!amount) return { kind: "unavailable" };
+      invoices.push({ ...row, amount });
+    }
+    const next = data.length > recurringInvoicePageSize ? (invoices.at(-1)?.due_date ?? null) : null;
+    return { kind: "success", value: { invoices, next } };
+  } catch {
+    return { kind: "unavailable" };
+  }
+}

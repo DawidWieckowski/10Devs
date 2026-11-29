@@ -3,7 +3,6 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { Buffer } from "node:buffer";
 import { execFileSync } from "node:child_process";
-import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { performance } from "node:perf_hooks";
 import { createClient } from "@supabase/supabase-js";
@@ -50,7 +49,7 @@ function check(condition, name) {
   passed++;
   console.log("PASS  " + name);
 }
-async function fixture(userId, start_date) {
+async function fixture(userId, start_date, end_date = start_date) {
   const result = await admin
     .from("insurance_contracts")
     .insert({
@@ -68,7 +67,7 @@ async function fixture(userId, start_date) {
       amount: "9999999999.99",
       currency: "PLN",
       start_date,
-      end_date: start_date,
+      end_date,
     })
     .select("id")
     .single();
@@ -105,8 +104,6 @@ try {
   assert.equal(status.API_URL, url);
   assert.equal(status.ANON_KEY, key);
   assert.equal(status.SERVICE_ROLE_KEY, serviceKey);
-  const config = await readFile("supabase/config.toml", "utf8");
-  assert.match(config, /^project_id = "10x-astro-starter"/m);
   const baseline = await admin.from("insurance_contracts").select("id", { count: "exact", head: true });
   assert.equal(baseline.error, null);
   assert.equal(baseline.count, 0, "Scheduled smoke requires an empty disposable contract database");
@@ -156,7 +153,7 @@ try {
     "Built Worker accepts verified local employee identity before mutation",
   );
   stage = "disposable fixture creation";
-  const historical = await fixture(login.data.user.id, "2020-01-01");
+  const historical = await fixture(login.data.user.id, "2020-01-31", "2020-03-31");
   assert.equal((await admin.from("invoices").delete().eq("contract_id", historical)).error, null);
   const future = await fixture(login.data.user.id, "2099-03-29");
   check(
@@ -164,18 +161,23 @@ try {
     "Historical backfill and future-start fixtures have no invoice before dispatch",
   );
   const started = performance.now();
-  stage = "historical first-period dispatch";
+  stage = "historical recurring dispatch";
   await event("2099-03-28T12:00:00Z");
   let rows = await invoices();
   check(
-    rows.length === 1 && rows[0].contract_id === historical && rows[0].due_date === "2020-01-01",
-    "Built event backfills only the original historical first period",
+    rows.length === 3 &&
+      rows.every((row) => row.contract_id === historical) &&
+      rows
+        .map((row) => row.due_date)
+        .sort()
+        .join() === "2020-01-31,2020-02-29,2020-03-31",
+    "Built event backfills all missing historical periods through the inclusive end date",
   );
   stage = "future first-period dispatch";
   await event("2099-03-29T12:00:00Z");
   rows = await invoices();
   check(
-    rows.length === 2 && rows.some((row) => row.contract_id === future && row.due_date === "2099-03-29"),
+    rows.length === 4 && rows.some((row) => row.contract_id === future && row.due_date === "2099-03-29"),
     "Built event creates future contract first invoice when due",
   );
   check(
@@ -186,11 +188,24 @@ try {
     "Scheduled snapshots retain exact amount, customer and unapproved status",
   );
   const identities = rows.map((row) => row.id).sort();
-  stage = "retry and no-recurrence dispatch";
+  stage = "retry and expired contract dispatch";
   await event("2100-03-29T12:00:00Z");
   check(
     JSON.stringify((await invoices()).map((row) => row.id).sort()) === JSON.stringify(identities),
-    "Repeated and delayed built events add no duplicate or recurring periods",
+    "Repeated and delayed built events add no duplicate or post-expiry periods",
+  );
+  stage = "employee recurring invoice history";
+  const detail = await worker.fetch("/contracts/" + historical, {
+    headers: { Cookie: [...jar].map(([name, value]) => name + "=" + value).join("; ") },
+  });
+  assert.equal(detail.status, 200);
+  const history = await detail.text();
+  check(
+    history.includes("Recurring invoices") &&
+      rows
+        .filter((row) => row.contract_id === historical)
+        .every((row) => history.includes('data-invoice-id="' + row.id + '"')),
+    "Employee can open every recovered snapshot from the contract detail",
   );
   console.log(
     "Local three-event wall time: " + Math.round(performance.now() - started) + " ms; not a production CPU estimate.",

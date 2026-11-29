@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { generateDueFirstInvoices, invoiceBatchLimit, warsawBillingDate } from "../../src/lib/invoices/scheduler.js";
+import { generateDueInvoices, invoiceBatchLimit, warsawBillingDate } from "../../src/lib/invoices/scheduler.js";
 
 void test("Warsaw billing date follows midnight across winter, summer and both DST changes", () => {
   const cases = [
@@ -22,7 +22,7 @@ void test("scheduler sends one bounded service-role RPC with trusted event times
   const request: typeof fetch = (target, init) => {
     calls++;
     assert.ok(target instanceof URL);
-    assert.equal(target.href, "http://127.0.0.1:54321/rest/v1/rpc/generate_due_first_invoices");
+    assert.equal(target.href, "http://127.0.0.1:54321/rest/v1/rpc/generate_due_invoices");
     assert.equal(init?.method, "POST");
     const headers = new Headers(init.headers);
     assert.equal(headers.get("authorization"), "Bearer local-service-only");
@@ -32,7 +32,7 @@ void test("scheduler sends one bounded service-role RPC with trusted event times
     return Promise.resolve(Response.json(7));
   };
   assert.deepEqual(
-    await generateDueFirstInvoices(
+    await generateDueInvoices(
       Date.parse("2026-11-10T23:00:00Z"),
       {
         SUPABASE_URL: "http://127.0.0.1:54321",
@@ -65,8 +65,8 @@ void test("missing configuration and invalid time fail before network calls", as
     { SUPABASE_URL: "http://127.0.0.1:54321" },
     { SUPABASE_URL: "http://user:secret@localhost", SUPABASE_SERVICE_ROLE_KEY: "key" },
   ])
-    await assert.rejects(generateDueFirstInvoices(Date.now(), env, request));
-  await assert.rejects(generateDueFirstInvoices(NaN, {}, request));
+    await assert.rejects(generateDueInvoices(Date.now(), env, request));
+  await assert.rejects(generateDueInvoices(NaN, {}, request));
   assert.equal(calls, 0);
 });
 void test("failed RPC and invalid counts never claim success", async () => {
@@ -77,5 +77,5 @@ void test("failed RPC and invalid counts never claim success", async () => {
     Response.json(-1),
     Response.json("1"),
   ])
-    await assert.rejects(generateDueFirstInvoices(Date.now(), env, () => Promise.resolve(result)));
+    await assert.rejects(generateDueInvoices(Date.now(), env, () => Promise.resolve(result)));
 });
