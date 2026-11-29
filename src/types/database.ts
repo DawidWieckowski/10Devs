@@ -84,6 +84,7 @@ export interface Database {
           insured_subject: string;
           payment_cycle: string;
           policy_number: string | null;
+          revision: number;
           start_date: string;
           submission_id: string;
         };
@@ -103,6 +104,7 @@ export interface Database {
           insured_subject: string;
           payment_cycle: string;
           policy_number?: string | null;
+          revision?: number;
           start_date: string;
           submission_id: string;
         };
@@ -122,6 +124,7 @@ export interface Database {
           insured_subject?: string;
           payment_cycle?: string;
           policy_number?: string | null;
+          revision?: number;
           start_date?: string;
           submission_id?: string;
         };
@@ -130,6 +133,14 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      amend_contract: {
+        Args: { contract_id: string; expected_revision: number; terms: Record<string, string | null> };
+        Returns: string;
+      };
+      match_contract_submission: {
+        Args: { submission: string; terms: Record<string, string | null> };
+        Returns: boolean;
+      };
       generate_due_first_invoices: {
         Args: { scheduled_at: string; batch_limit?: number };
         Returns: number;

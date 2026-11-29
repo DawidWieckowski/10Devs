@@ -1,6 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../../types/database.js";
-import { isUuid, normalizeAmount, validateContract, type ContractErrors, type ContractInput } from "./validation.js";
+import { isUuid, normalizeAmount, validateContract, type ContractErrors, type ContractTerms } from "./validation.js";
 
 type Client = SupabaseClient<Database>;
 type Row = Database["public"]["Tables"]["insurance_contracts"]["Row"];
@@ -12,20 +12,17 @@ export type CreateResult =
   | { kind: "conflict" }
   | { kind: "unavailable" };
 
+export interface AmendmentResult {
+  kind: "saved" | "stale" | "missing" | "start_locked" | "invalid" | "unavailable";
+}
+
 // PostgreSQL casts before JSON serialization, preventing numeric -> JS number conversion.
 const columns =
-  "id,submission_id,created_by,created_at,policy_number,customer_name,customer_address,customer_email,customer_phone,customer_tax_id,insurance_category,insured_subject,amount::text,currency,start_date,end_date,payment_cycle";
+  "id,submission_id,created_by,created_at,revision,policy_number,customer_name,customer_address,customer_email,customer_phone,customer_tax_id,insurance_category,insured_subject,amount::text,currency,start_date,end_date,payment_cycle";
 
 function exactContract(row: Omit<Row, "amount"> & { amount: string }): InsuranceContract | null {
   const amount = normalizeAmount(row.amount);
   return amount ? { ...row, amount } : null;
-}
-
-function sameInput(saved: InsuranceContract, input: ContractInput, userId: string): boolean {
-  return (
-    saved.created_by === userId &&
-    (Object.keys(input) as (keyof ContractInput)[]).every((key) => saved[key] === input[key])
-  );
 }
 
 export async function createContract(client: Client, userId: string, raw: unknown): Promise<CreateResult> {
@@ -52,7 +49,39 @@ export async function createContract(client: Client, userId: string, raw: unknow
     if (existing.error || !existing.data) return { kind: "unavailable" };
     const value = exactContract(existing.data);
     if (!value) return { kind: "unavailable" };
-    return sameInput(value, input, userId) ? { kind: "success", value, created: false } : { kind: "conflict" };
+    if (value.created_by !== userId) return { kind: "conflict" };
+    const { submission_id: submissionId, currency: _currency, ...terms } = input;
+    const match = await client.rpc("match_contract_submission", { submission: submissionId, terms });
+    if (match.error) return { kind: "unavailable" };
+    return match.data ? { kind: "success", value, created: false } : { kind: "conflict" };
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
+export async function amendContract(
+  client: Client,
+  id: string,
+  revision: number,
+  terms: ContractTerms,
+): Promise<AmendmentResult> {
+  try {
+    const { data, error } = await client.rpc("amend_contract", {
+      contract_id: id,
+      expected_revision: revision,
+      terms,
+    });
+    if (error) return { kind: "unavailable" };
+    switch (data) {
+      case "saved":
+      case "stale":
+      case "missing":
+      case "start_locked":
+      case "invalid":
+        return { kind: data };
+      default:
+        return { kind: "unavailable" };
+    }
   } catch {
     return { kind: "unavailable" };
   }

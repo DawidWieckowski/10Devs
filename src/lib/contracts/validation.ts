@@ -19,7 +19,9 @@ export interface ContractInput {
 }
 
 export type ContractErrors = Partial<Record<keyof ContractInput | "form", string>>;
+export type ContractTerms = Omit<ContractInput, "submission_id" | "currency">;
 export type ValidationResult = { valid: true; value: ContractInput } | { valid: false; errors: ContractErrors };
+type TermsResult = { valid: true; value: ContractTerms } | { valid: false; errors: ContractErrors };
 
 export function isUuid(value: unknown): value is string {
   return typeof value === "string" && /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(value);
@@ -44,7 +46,7 @@ export function calendarDate(value: unknown): value is string {
   return day <= [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1];
 }
 
-export function validateContract(input: unknown): ValidationResult {
+export function validateContractTerms(input: unknown): TermsResult {
   if (typeof input !== "object" || input === null || Array.isArray(input)) {
     return { valid: false, errors: { form: "Enter contract details." } };
   }
@@ -75,8 +77,6 @@ export function validateContract(input: unknown): ValidationResult {
     errors.customer_email = "Enter a valid email address.";
   const amount = normalizeAmount(source.amount);
   if (!amount) errors.amount = "Enter a positive PLN amount up to 9,999,999,999.99 with at most two decimal places.";
-  if (!isUuid(source.submission_id)) errors.submission_id = "Start a new contract submission.";
-  if (source.currency !== undefined && source.currency !== "PLN") errors.currency = "Currency must be PLN.";
   const startDate = calendarDate(source.start_date) ? source.start_date : null;
   const endDate = calendarDate(source.end_date) ? source.end_date : null;
   if (!startDate) errors.start_date = "Enter a valid start date.";
@@ -92,7 +92,6 @@ export function validateContract(input: unknown): ValidationResult {
     !insurance_category ||
     !insured_subject ||
     !amount ||
-    !isUuid(source.submission_id) ||
     !startDate ||
     !endDate ||
     (cycle !== "monthly" && cycle !== "semiannual" && cycle !== "annual")
@@ -102,7 +101,6 @@ export function validateContract(input: unknown): ValidationResult {
   return {
     valid: true,
     value: {
-      submission_id: source.submission_id.toLowerCase(),
       customer_name,
       customer_address,
       customer_email,
@@ -112,10 +110,22 @@ export function validateContract(input: unknown): ValidationResult {
       insurance_category,
       insured_subject,
       amount,
-      currency: "PLN",
       start_date: startDate,
       end_date: endDate,
       payment_cycle: cycle,
     },
   };
+}
+
+export function validateContract(input: unknown): ValidationResult {
+  const parsed = validateContractTerms(input);
+  if (typeof input !== "object" || input === null || Array.isArray(input)) {
+    return { valid: false, errors: { form: "Enter contract details." } };
+  }
+  const { submission_id, currency } = input as Record<string, unknown>;
+  const errors: ContractErrors = parsed.valid ? {} : parsed.errors;
+  if (!isUuid(submission_id)) errors.submission_id = "Start a new contract submission.";
+  if (currency !== undefined && currency !== "PLN") errors.currency = "Currency must be PLN.";
+  if (!parsed.valid || !isUuid(submission_id) || Object.keys(errors).length) return { valid: false, errors };
+  return { valid: true, value: { ...parsed.value, submission_id: submission_id.toLowerCase(), currency: "PLN" } };
 }
