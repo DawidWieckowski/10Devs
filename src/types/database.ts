@@ -21,6 +21,8 @@ export interface Database {
           currency: string;
           status: string;
           revision: number;
+          approved_at: string | null;
+          approved_by: string | null;
         };
         Insert: {
           id?: string;
@@ -40,6 +42,8 @@ export interface Database {
           currency?: string;
           status?: string;
           revision?: number;
+          approved_at?: string | null;
+          approved_by?: string | null;
         };
         Update: {
           id?: string;
@@ -59,6 +63,8 @@ export interface Database {
           currency?: string;
           status?: string;
           revision?: number;
+          approved_at?: string | null;
+          approved_by?: string | null;
         };
         Relationships: [
           {
@@ -136,6 +142,10 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      approve_invoice: {
+        Args: { invoice_id: string; expected_revision: number };
+        Returns: string;
+      };
       edit_unapproved_invoice: {
         Args: { invoice_id: string; expected_revision: number; fields: Record<string, string | null> };
         Returns: string;

@@ -9,7 +9,7 @@ export type Invoice = Omit<Row, "amount"> & { amount: string };
 
 // Cast in PostgreSQL so amounts never pass through JavaScript floating-point numbers.
 const columns =
-  "id,contract_id,due_date,created_at,customer_name,customer_address,customer_email,customer_phone,customer_tax_id,insurance_category,insured_subject,policy_number,payment_cycle,amount::text,currency,status,revision";
+  "id,contract_id,due_date,created_at,customer_name,customer_address,customer_email,customer_phone,customer_tax_id,insurance_category,insured_subject,policy_number,payment_cycle,amount::text,currency,status,revision,approved_at,approved_by";
 
 export async function getFirstInvoice(
   client: SupabaseClient<Database>,
@@ -130,6 +130,37 @@ export async function regenerateInvoice(
       expected_contract_revision: contractRevision,
     });
     return error ? { kind: "unavailable" } : mutationResult(data);
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
+export interface InvoiceApprovalResult {
+  kind: "approved" | "already_approved" | "stale" | "missing" | "invalid" | "unavailable";
+}
+
+export async function approveInvoice(
+  client: SupabaseClient<Database>,
+  id: string,
+  revision: number,
+): Promise<InvoiceApprovalResult> {
+  if (!isUuid(id) || !validInvoiceRevision(revision)) return { kind: "invalid" };
+  try {
+    const { data, error } = await client.rpc("approve_invoice", {
+      invoice_id: id,
+      expected_revision: revision,
+    });
+    if (error) return { kind: "unavailable" };
+    switch (data) {
+      case "approved":
+      case "already_approved":
+      case "stale":
+      case "missing":
+      case "invalid":
+        return { kind: data };
+      default:
+        return { kind: "unavailable" };
+    }
   } catch {
     return { kind: "unavailable" };
   }

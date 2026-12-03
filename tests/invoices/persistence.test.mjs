@@ -6,6 +6,7 @@ import { before, after, test } from "node:test";
 import { createClient } from "@supabase/supabase-js";
 import { createContract } from "../../.test-build/src/lib/contracts/repository.js";
 import {
+  approveInvoice,
   getFirstInvoice,
   getInvoice,
   editInvoice,
@@ -197,7 +198,7 @@ void test("invoice constraints reject extra precision, invalid amounts, currency
     { amount: "NaN" },
     { amount: "Infinity" },
     { currency: "EUR" },
-    { status: "approved" },
+    { status: "unsupported" },
   ]) {
     const result = await admin.from("invoices").insert({ ...copy, due_date: "2020-02-01", ...invalid });
     assert.equal(result.error?.code, "23514", `Invoice constraint ${Object.keys(invalid)[0]}`);
@@ -645,6 +646,8 @@ void test("invoice mutation RPCs independently reject malformed fields, forged c
     "status",
     "payment_cycle",
     "revision",
+    "approved_at",
+    "approved_by",
     "unknown",
   ])
     cases.push({ ...fields, [name]: "forged" });
@@ -840,31 +843,245 @@ void test("regeneration and contract amendment serialize whole current snapshots
     assert.equal(fresh[field], field === "currency" ? "PLN" : amendment[field], field);
 });
 
-void test("mutation status guard rejects noneditable invoices without adding production approval states", async () => {
+void test("approval records authenticated attribution once and preserves the exact shared snapshot and related data", async () => {
+  const contract = await save(input({ end_date: "2020-02-29" }));
+  assert.equal((await admin.rpc("generate_due_invoices", { scheduled_at: "2020-02-29T12:00:00Z" })).error, null);
+  const original = await read(contract.id);
+  assert.equal(original.approved_at, null);
+  assert.equal(original.approved_by, null);
+  const related = contractAndHistory(contract.id);
+  const others = await admin.from("invoices").select("*").eq("contract_id", contract.id).neq("id", original.id);
+  assert.equal(others.error, null);
+  const before = Date.now();
+  assert.deepEqual(await approveInvoice(accounts[1].client, original.id, original.revision), { kind: "approved" });
+  const approved = await invoiceById(original.id, accounts[0].client);
+  assert.equal(approved.status, "approved");
+  assert.equal(approved.revision, original.revision + 1);
+  assert.equal(approved.approved_by, accounts[1].id);
+  assert.ok(Number.isFinite(Date.parse(approved.approved_at)));
+  assert.ok(Date.parse(approved.approved_at) >= before - 1000 && Date.parse(approved.approved_at) <= Date.now() + 1000);
+  for (const [field, value] of Object.entries(original))
+    if (!["status", "revision", "approved_at", "approved_by"].includes(field))
+      assert.deepEqual(approved[field], value, field);
+  assert.deepEqual(contractAndHistory(contract.id), related);
+  assert.deepEqual(
+    (await admin.from("invoices").select("*").eq("contract_id", contract.id).neq("id", original.id)).data,
+    others.data,
+  );
+  for (const client of accounts.map((account) => account.client)) {
+    for (const expected of [original.revision, approved.revision, 2147483647])
+      assert.deepEqual(await approveInvoice(client, original.id, expected), { kind: "already_approved" });
+    assert.deepEqual(await invoiceById(original.id, client), approved);
+  }
+  assert.deepEqual(
+    await editInvoice(accounts[0].client, original.id, approved.revision, editable(approved, { amount: "0.01" })),
+    { kind: "not_editable" },
+  );
+  assert.deepEqual(await regenerateInvoice(accounts[0].client, original.id, approved.revision, contract.revision), {
+    kind: "not_editable",
+  });
+  for (const change of [
+    { status: "unapproved", approved_at: null, approved_by: null },
+    { approved_by: accounts[0].id },
+    { amount: "0.01" },
+  ])
+    assert.ok((await accounts[0].client.from("invoices").update(change).eq("id", original.id)).error);
+  assert.deepEqual(await invoiceById(original.id), approved);
+});
+
+void test("approval validates inputs and authenticated authority independently of the repository", async () => {
   const contract = await save();
   const invoice = await read(contract.id);
-  const fields = JSON.stringify(editable(invoice, { amount: "0.01" })).replaceAll("'", "''");
+  const client = accounts[0].client;
+  for (const expected_revision of [null, -1]) {
+    const result = await client.rpc("approve_invoice", { invoice_id: invoice.id, expected_revision });
+    assert.equal(result.error, null);
+    assert.equal(result.data, "invalid");
+  }
+  for (const expected_revision of ["malformed", 0.5, 2147483648])
+    assert.ok((await client.rpc("approve_invoice", { invoice_id: invoice.id, expected_revision })).error);
+  assert.ok((await client.rpc("approve_invoice", { invoice_id: "malformed", expected_revision: 0 })).error);
+  assert.ok((await anonymous.rpc("approve_invoice", { invoice_id: invoice.id, expected_revision: 0 })).error);
+  assert.equal(
+    (await client.rpc("approve_invoice", { invoice_id: randomUUID(), expected_revision: 0 })).data,
+    "missing",
+  );
+  for (const [id, revision] of [
+    ["invalid", 0],
+    [invoice.id, -1],
+    [invoice.id, Infinity],
+    [invoice.id, 0.5],
+  ])
+    assert.deepEqual(await approveInvoice(client, id, revision), { kind: "invalid" });
+  assert.deepEqual(await approveInvoice(client, invoice.id, 1), { kind: "stale" });
+  assert.deepEqual(await invoiceById(invoice.id), invoice);
   invoiceSql(
-    "begin; alter table public.invoices drop constraint invoices_status_check; " +
-      "update public.invoices set status='approved' where id='" +
+    "begin; set local role authenticated; select set_config('request.jwt.claim.sub','',true); " +
+      "do $$ begin begin perform public.approve_invoice('" +
       invoice.id +
-      "'; " +
-      "set local role authenticated; select set_config('request.jwt.claim.sub','" +
-      accounts[0].id +
-      "',true); " +
-      "do $$ begin if public.edit_unapproved_invoice('" +
-      invoice.id +
-      "',0,'" +
-      fields +
-      "'::jsonb) <> 'not_editable' " +
-      "or public.regenerate_unapproved_invoice('" +
-      invoice.id +
-      "',0,0) <> 'not_editable' then raise exception 'Noneditable invoice changed'; end if; end $$; rollback;",
+      "',0); " +
+      "raise exception 'Approval accepted missing identity'; exception when insufficient_privilege then null; end; end $$; rollback;",
   );
   assert.deepEqual(await invoiceById(invoice.id), invoice);
+});
+
+void test("approval metadata constraints reject inconsistent state and forged unknown actors", async () => {
+  const contract = await save();
+  const invoice = await read(contract.id);
+  for (const invalid of [
+    { status: "approved" },
+    { status: "approved", approved_at: new Date().toISOString() },
+    { status: "approved", approved_by: accounts[0].id },
+    { approved_at: new Date().toISOString() },
+    { approved_by: accounts[0].id },
+    { status: "unsupported" },
+  ])
+    assert.equal((await admin.from("invoices").update(invalid).eq("id", invoice.id)).error?.code, "23514");
   assert.equal(
-    (await admin.from("invoices").update({ status: "approved" }).eq("id", invoice.id)).error?.code,
-    "23514",
-    "Test-only status expansion must roll back",
+    (
+      await admin
+        .from("invoices")
+        .update({ status: "approved", approved_at: new Date().toISOString(), approved_by: randomUUID() })
+        .eq("id", invoice.id)
+    ).error?.code,
+    "23503",
   );
+  assert.deepEqual(await invoiceById(invoice.id), invoice);
+});
+
+void test("competing approvals transition once and retain the winning employee and timestamp", async () => {
+  const contract = await save();
+  const invoice = await read(contract.id);
+  const results = await Promise.all(
+    accounts.map((account) => approveInvoice(account.client, invoice.id, invoice.revision)),
+  );
+  assert.deepEqual(results.map((result) => result.kind).sort(), ["already_approved", "approved"]);
+  const winner = results.findIndex((result) => result.kind === "approved");
+  const approved = await invoiceById(invoice.id);
+  assert.equal(approved.approved_by, accounts[winner].id);
+  assert.equal(approved.revision, invoice.revision + 1);
+  assert.equal(approved.status, "approved");
+  assert.ok(approved.approved_at);
+  assert.deepEqual(await approveInvoice(accounts[1 - winner].client, invoice.id, invoice.revision), {
+    kind: "already_approved",
+  });
+  assert.deepEqual(await invoiceById(invoice.id), approved);
+});
+
+void test("approval and correction serialize without approving unseen edits", async () => {
+  const contract = await save();
+  const invoice = await read(contract.id);
+  const [approval, correction] = await Promise.all([
+    approveInvoice(accounts[0].client, invoice.id, invoice.revision),
+    editInvoice(accounts[1].client, invoice.id, invoice.revision, editable(invoice, { amount: "0.01" })),
+  ]);
+  const current = await invoiceById(invoice.id);
+  assert.equal(current.revision, invoice.revision + 1);
+  if (approval.kind === "approved") {
+    assert.equal(correction.kind, "not_editable");
+    assert.equal(current.status, "approved");
+    assert.equal(current.amount, invoice.amount);
+  } else {
+    assert.equal(approval.kind, "stale");
+    assert.equal(correction.kind, "saved");
+    assert.equal(current.status, "unapproved");
+    assert.equal(current.amount, "0.01");
+    assert.equal(current.approved_at, null);
+    assert.equal(current.approved_by, null);
+  }
+  // Deterministically exercise the correction-wins boundary as well.
+  const other = await save();
+  const before = await read(other.id);
+  assert.equal(
+    (await editInvoice(accounts[1].client, before.id, before.revision, editable(before, { amount: "0.01" }))).kind,
+    "saved",
+  );
+  assert.deepEqual(await approveInvoice(accounts[0].client, before.id, before.revision), { kind: "stale" });
+  assert.equal((await invoiceById(before.id)).status, "unapproved");
+  assert.deepEqual(await approveInvoice(accounts[0].client, before.id, before.revision + 1), { kind: "approved" });
+});
+
+void test("approval and regeneration serialize and contract amendment alone does not invalidate saved invoice approval", async () => {
+  const source = input();
+  const contract = await save(source);
+  const invoice = await read(contract.id);
+  assert.equal(
+    (await editInvoice(accounts[0].client, invoice.id, 0, editable(invoice, { amount: "0.01" }))).kind,
+    "saved",
+  );
+  const [approval, regeneration] = await Promise.all([
+    approveInvoice(accounts[0].client, invoice.id, 1),
+    regenerateInvoice(accounts[1].client, invoice.id, 1, contract.revision),
+  ]);
+  const current = await invoiceById(invoice.id);
+  assert.equal(current.revision, 2);
+  if (approval.kind === "approved") {
+    assert.equal(regeneration.kind, "not_editable");
+    assert.equal(current.status, "approved");
+    assert.equal(current.amount, "0.01");
+  } else {
+    assert.equal(approval.kind, "stale");
+    assert.equal(regeneration.kind, "saved");
+    assert.equal(current.status, "unapproved");
+    assert.equal(current.amount, source.amount);
+  }
+  const otherSource = input();
+  const other = await save(otherSource);
+  const before = await read(other.id);
+  const { submission_id: _submission, currency: _currency, ...terms } = otherSource;
+  assert.equal(
+    (
+      await accounts[1].client.rpc("amend_contract", {
+        contract_id: other.id,
+        expected_revision: 0,
+        terms: { ...terms, amount: "12.34" },
+      })
+    ).data,
+    "saved",
+  );
+  assert.deepEqual(await approveInvoice(accounts[0].client, before.id, before.revision), { kind: "approved" });
+  assert.equal((await invoiceById(before.id)).amount, before.amount);
+  const regeneratedContract = await save();
+  const initial = await read(regeneratedContract.id);
+  assert.equal(
+    (await editInvoice(accounts[1].client, initial.id, 0, editable(initial, { amount: "0.01" }))).kind,
+    "saved",
+  );
+  assert.equal((await regenerateInvoice(accounts[1].client, initial.id, 1, 0)).kind, "saved");
+  assert.deepEqual(await approveInvoice(accounts[0].client, initial.id, 1), { kind: "stale" });
+  const regenerated = await invoiceById(initial.id);
+  assert.equal(regenerated.status, "unapproved");
+  assert.equal(regenerated.revision, 2);
+  assert.deepEqual(await approveInvoice(accounts[0].client, initial.id, regenerated.revision), { kind: "approved" });
+});
+
+void test("scheduling preserves approved snapshots and still creates later unapproved periods", async () => {
+  const contract = await save(input({ end_date: "2020-03-31" }));
+  const invoice = await read(contract.id);
+  assert.deepEqual(await approveInvoice(accounts[0].client, invoice.id, invoice.revision), { kind: "approved" });
+  const approved = await invoiceById(invoice.id);
+  for (let batch = 0; batch < 10; batch++) {
+    const result = await admin.rpc("generate_due_invoices", { scheduled_at: "2020-03-31T12:00:00Z", batch_limit: 100 });
+    assert.equal(result.error, null);
+    if (result.data === 0) break;
+  }
+  const rows = await accounts[1].client
+    .from("invoices")
+    .select("id,due_date,status,approved_at,approved_by")
+    .eq("contract_id", contract.id)
+    .order("due_date");
+  assert.equal(rows.error, null);
+  assert.deepEqual(
+    rows.data.map((row) => row.due_date),
+    ["2020-01-31", "2020-02-29", "2020-03-31"],
+  );
+  assert.equal(rows.data[0].status, "approved");
+  for (const row of rows.data.slice(1)) {
+    assert.equal(row.status, "unapproved");
+    assert.equal(row.approved_at, null);
+    assert.equal(row.approved_by, null);
+  }
+  assert.deepEqual(await invoiceById(invoice.id), approved);
+  assert.equal((await admin.rpc("generate_due_invoices", { scheduled_at: "2020-03-31T12:00:00Z" })).error, null);
+  assert.deepEqual(await invoiceById(invoice.id), approved);
 });

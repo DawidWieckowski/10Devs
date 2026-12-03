@@ -10,6 +10,8 @@ const invoice: Invoice = {
   created_at: "2026-11-11T00:00:00Z",
   due_date: "2020-01-31",
   status: "unapproved",
+  approved_at: null,
+  approved_by: null,
   revision: 0,
   customer_name: "Snapshot customer",
   customer_address: "Snapshot address",

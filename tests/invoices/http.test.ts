@@ -35,6 +35,8 @@ const invoice: Invoice = {
   created_at: "2026-11-29T12:00:00Z",
   due_date: "2020-01-31",
   status: "unapproved",
+  approved_at: null,
+  approved_by: null,
   revision: 3,
   payment_cycle: "monthly",
   currency: "PLN",
