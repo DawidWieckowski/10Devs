@@ -216,24 +216,24 @@ Add a migration after the existing four contract/invoice migrations; preserve de
 
 #### Automated
 
-- [x] 2.1 Build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
-- [x] 2.2 Invoice HTTP/presentation/validation/persistence and contract tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [x] 2.3 Ordinary local access and existing contract/invoice smoke pass: `npm.cmd run smoke` and `npm.cmd run smoke:contracts`.
+- [x] 2.1 Build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`. — b40680c
+- [x] 2.2 Invoice HTTP/presentation/validation/persistence and contract tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`. — b40680c
+- [x] 2.3 Ordinary local access and existing contract/invoice smoke pass: `npm.cmd run smoke` and `npm.cmd run smoke:contracts`. — b40680c
 
 #### Manual
 
-- [x] 2.4 As each local employee, open first and recurring invoices, edit approved fields, verify fixed billing context, exact amounts after refresh, keyboard navigation, validation feedback and stale-edit reload recovery.
-- [x] 2.5 Preview regeneration from an amended current contract, confirm the exact replacement and loss warning, cancel without writes, and verify that an invoice or contract change requires a fresh preview.
+- [x] 2.4 As each local employee, open first and recurring invoices, edit approved fields, verify fixed billing context, exact amounts after refresh, keyboard navigation, validation feedback and stale-edit reload recovery. — b40680c
+- [x] 2.5 Preview regeneration from an amended current contract, confirm the exact replacement and loss warning, cancel without writes, and verify that an invoice or contract change requires a fresh preview. — b40680c
 
 ### Phase 3: End-to-end verification
 
 #### Automated
 
-- [ ] 3.1 All invoice and contract regression tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [ ] 3.2 Built local correction, scheduler and access smoke pass: `npm.cmd run smoke:invoice-corrections`, `npm.cmd run smoke:invoices`, `npm.cmd run smoke`, and `npm.cmd run smoke:contracts`.
-- [ ] 3.3 Final build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
+- [x] 3.1 All invoice and contract regression tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
+- [x] 3.2 Built local correction, scheduler and access smoke pass: `npm.cmd run smoke:invoice-corrections`, `npm.cmd run smoke:invoices`, `npm.cmd run smoke`, and `npm.cmd run smoke:contracts`.
+- [x] 3.3 Final build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
 
 #### Manual
 
-- [ ] 3.4 Confirm the two-employee built edit/preview/confirm workflow and conflict recovery; verify one invoice identity/period survives corrections, regeneration and subsequent scheduling.
-- [ ] 3.5 Review the rollout guide for migration order, local-only evidence, unchanged historical invoices outside the selected record, and data-preserving rollback.
+- [x] 3.4 Confirm the two-employee built edit/preview/confirm workflow and conflict recovery; verify one invoice identity/period survives corrections, regeneration and subsequent scheduling.
+- [x] 3.5 Review the rollout guide for migration order, local-only evidence, unchanged historical invoices outside the selected record, and data-preserving rollback.

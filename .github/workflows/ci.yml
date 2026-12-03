@@ -66,6 +66,10 @@ jobs:
         run: |
           source supabase.env
           INVOICE_SMOKE_DISPOSABLE=1 SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" npm run smoke:invoices
+      - name: Verify built shared invoice correction and regeneration
+        run: |
+          source supabase.env
+          INVOICE_CORRECTION_SMOKE_DISPOSABLE=1 SUPABASE_URL="$API_URL" SUPABASE_KEY="$ANON_KEY" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" npm run smoke:invoice-corrections
       - name: Verify production preview with both employees
         run: |
           source supabase.env

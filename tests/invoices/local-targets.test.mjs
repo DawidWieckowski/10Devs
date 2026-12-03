@@ -26,3 +26,32 @@ for (const [name, override] of [
     assert.doesNotMatch(result.stdout, /PASS/);
   });
 }
+
+for (const [name, override] of [
+  ["hosted database", { SUPABASE_URL: "https://example.invalid" }],
+  ["missing disposable acknowledgment", { INVOICE_CORRECTION_SMOKE_DISPOSABLE: "" }],
+  ["missing second employee", { SMOKE_SECOND_EMAIL: "" }],
+  ["same employee twice", { SMOKE_SECOND_EMAIL: "fixture@example.com" }],
+]) {
+  void test("correction smoke refuses " + name + " before requests", () => {
+    const result = spawnSync(process.execPath, ["scripts/smoke-invoice-corrections.mjs"], {
+      encoding: "utf8",
+      timeout: 10000,
+      env: {
+        ...process.env,
+        SUPABASE_URL: "http://127.0.0.1:54321",
+        SUPABASE_KEY: "local-key",
+        SUPABASE_SERVICE_ROLE_KEY: "local-service",
+        SMOKE_EMAIL: "fixture@example.com",
+        SMOKE_PASSWORD: "local-only",
+        SMOKE_SECOND_EMAIL: "second@example.com",
+        SMOKE_SECOND_PASSWORD: "local-second-only",
+        INVOICE_CORRECTION_SMOKE_DISPOSABLE: "1",
+        ...override,
+      },
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /Hosted targets are forbidden before writes/);
+    assert.doesNotMatch(result.stdout, /PASS/);
+  });
+}
