@@ -229,11 +229,11 @@ Add a migration after the existing four contract/invoice migrations; preserve de
 
 #### Automated
 
-- [x] 3.1 All invoice and contract regression tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [x] 3.2 Built local correction, scheduler and access smoke pass: `npm.cmd run smoke:invoice-corrections`, `npm.cmd run smoke:invoices`, `npm.cmd run smoke`, and `npm.cmd run smoke:contracts`.
-- [x] 3.3 Final build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
+- [x] 3.1 All invoice and contract regression tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`. — bb4b9ba
+- [x] 3.2 Built local correction, scheduler and access smoke pass: `npm.cmd run smoke:invoice-corrections`, `npm.cmd run smoke:invoices`, `npm.cmd run smoke`, and `npm.cmd run smoke:contracts`. — bb4b9ba
+- [x] 3.3 Final build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`. — bb4b9ba
 
 #### Manual
 
-- [x] 3.4 Confirm the two-employee built edit/preview/confirm workflow and conflict recovery; verify one invoice identity/period survives corrections, regeneration and subsequent scheduling.
-- [x] 3.5 Review the rollout guide for migration order, local-only evidence, unchanged historical invoices outside the selected record, and data-preserving rollback.
+- [x] 3.4 Confirm the two-employee built edit/preview/confirm workflow and conflict recovery; verify one invoice identity/period survives corrections, regeneration and subsequent scheduling. — bb4b9ba
+- [x] 3.5 Review the rollout guide for migration order, local-only evidence, unchanged historical invoices outside the selected record, and data-preserving rollback. — bb4b9ba
