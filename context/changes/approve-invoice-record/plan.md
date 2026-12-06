@@ -209,24 +209,24 @@ Before local resets back up auth, public AND contract_history, including the lat
 
 #### Automated
 
-- [x] 2.1 Build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
-- [x] 2.2 Invoice and contract tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [x] 2.3 Existing authentication and contract smoke pass: `npm.cmd run smoke` and `npm.cmd run smoke:contracts`.
+- [x] 2.1 Build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`. — 91521dc
+- [x] 2.2 Invoice and contract tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`. — 91521dc
+- [x] 2.3 Existing authentication and contract smoke pass: `npm.cmd run smoke` and `npm.cmd run smoke:contracts`. — 91521dc
 
 #### Manual
 
-- [x] 2.4 As both employees, review and approve first and recurring invoices, cancel without writes, refresh and verify accurate approved status, approval time and employee reference across invoice and contract displays.
-- [x] 2.5 Verify stale-review recovery, unchanged repeated approval, read-only approved details, and rejection of old edit/regeneration forms.
+- [x] 2.4 As both employees, review and approve first and recurring invoices, cancel without writes, refresh and verify accurate approved status, approval time and employee reference across invoice and contract displays. — 91521dc
+- [x] 2.5 Verify stale-review recovery, unchanged repeated approval, read-only approved details, and rejection of old edit/regeneration forms. — 91521dc
 
 ### Phase 3: Verify the complete workflow
 
 #### Automated
 
-- [ ] 3.1 All regression tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [ ] 3.2 Actual built approval, correction, scheduling and access smoke pass: `npm.cmd run smoke:invoice-approvals`, `npm.cmd run smoke:invoice-corrections`, `npm.cmd run smoke:invoices`, `npm.cmd run smoke`, and `npm.cmd run smoke:contracts`.
-- [ ] 3.3 Final build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
+- [x] 3.1 All regression tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
+- [x] 3.2 Actual built approval, correction, scheduling and access smoke pass: `npm.cmd run smoke:invoice-approvals`, `npm.cmd run smoke:invoice-corrections`, `npm.cmd run smoke:invoices`, `npm.cmd run smoke`, and `npm.cmd run smoke:contracts`.
+- [x] 3.3 Final build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
 
 #### Manual
 
-- [ ] 3.4 Confirm two-employee approval/conflict/retry evidence and that subsequent scheduling preserves approved snapshots and still generates later periods.
-- [ ] 3.5 Review migration-before-app rollout, retained-data rollback, local-only evidence and verification limitations in the guide.
+- [x] 3.4 Confirm two-employee approval/conflict/retry evidence and that subsequent scheduling preserves approved snapshots and still generates later periods.
+- [x] 3.5 Review migration-before-app rollout, retained-data rollback, local-only evidence and verification limitations in the guide.

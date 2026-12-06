@@ -3,7 +3,7 @@ change_id: approve-invoice-record
 title: Approve an invoice record
 status: implementing
 created: 2026-12-03
-updated: 2026-12-03
+updated: 2026-12-06
 archived_at: null
 ---
 
