@@ -3,7 +3,7 @@ change_id: cancel-and-replace-approved-invoice
 title: Cancel approved invoices and retain linked replacement history
 status: impl_reviewed
 created: 2026-12-06
-updated: 2026-12-06
+updated: 2026-12-07
 archived_at: null
 ---
 

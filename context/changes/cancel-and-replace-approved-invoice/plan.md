@@ -45,7 +45,8 @@ Cancellation acquires only the invoice row lock, matching approval. Repeated can
 
 - **File:** `src/lib/invoices/http.ts`, `src/env.d.ts`, `src/pages/api/invoices/[id]/replace.ts`. **Intent:** enforce authenticated same-origin deliberate confirmation with only the reviewed revision. **Contract:** private no-store, 303 successor redirect, 400/403/404/409/422/503 failures without provider leakage.
 - **File:** `src/pages/invoices/[id]/replace.astro`, `src/pages/invoices/[id].astro`, `src/lib/invoices/presentation.ts`. **Intent:** show exact saved review, explicit cancellation warning, non-mutating Back action, cancelled history and predecessor/successor links. **Contract:** semantic tokens, keyboard-accessible native form, repeat-submit guard and fresh back-cache review; unapproved replacement retains existing actions.
-- **File:** `src/layouts/Layout.astro`. **Intent:** preserve the signout draft listener on confirmation forms with a field named action. **Contract:** resolve the action attribute against the page URL; named form controls must not shadow the target URL.
+- **File:** `src/components/Topbar.astro`. **Intent:** keep long employee emails and all navigation controls visible at the mobile viewport. **Contract:** stack rows on mobile, wrap long email text, retain desktop row layout and existing navigation behavior.
+- **File:** src/layouts/Layout.astro. **Intent:** preserve the signout draft listener on confirmation forms with a field named action. **Contract:** resolve the action attribute against the page URL; named form controls must not shadow the target URL.
 - **File:** `tests/invoices/http.test.ts`, `tests/invoices/presentation.test.ts`. **Intent:** cover strict form validation, failures, redirect and cancelled presentation.
 
 ### Success Criteria
@@ -73,15 +74,19 @@ Cancellation acquires only the invoice row lock, matching approval. Repeated can
 - Browser verification covers confirm/Back, original history, successor links, editable replacement and desktop/mobile keyboard access.
 - Full implementation review covers phases 1, 2 and 3 and all actionable findings are resolved.
 
-### Verification status — 2026-12-06
+### Final verification — 2026-12-07
 
-Desktop Browser checks at 1920 × 1080 passed: real login, review, non-mutating Back, visible keyboard focus, Tab/Shift+Tab and Enter confirmation, same-period unapproved successor, predecessor/successor navigation, cancelled read-only details and populated successor edit form. After rebuilding the Layout action-attribute fix, no new browser errors appeared; the session log retained only the old error from the earlier fixture origin.
+The human set a genuine Responsive 390 × 844 viewport through the session DevTools. The original mobile tab was retained throughout verification. Supported captures are 509 × 1101 physical capture pixels with matching scaled aspect ratio; no CSS-width substitute or private browser interface was used.
 
-Mobile 390 × 844 remains pending. The supported Orchestrator Browser interface exposes no viewport resizing; the orchestrator confirmed this limitation. Progress 3.3 intentionally remains unchecked. Human explicitly requested finishing desktop verification and implementation review while retaining this gap.
+The first mobile capture exposed Sign out clipped beside the long employee email. The minimal Topbar fix stacks rows at mobile widths, wraps the email and retains the desktop arrangement. After-fix mobile screenshots show all navigation controls visible. Long invoice and employee identifiers, review warnings and confirmation controls fit the viewport. The successor screenshot was byte-identical after an attempted horizontal scroll, proving no horizontal page movement in that checked state. A separate 1920 × 1080 desktop tab confirmed the retained row layout and working history-link click without resetting the mobile tab.
 
-Automated evidence: invoice suite 73/73; contract suite 33/33; built replacement smoke 7/7 checks; build pass; Astro check zero errors/warnings and five deprecation hints; lint zero errors and six existing warnings. Deliberate-break successor-redirect test failed with the intentionally wrong target, then passed after unconditional restoration from the index.
+Mobile verification passed real sign-in, saved approved review, Back with an exact unchanged-row comparison, keyboard Tab/Shift+Tab focus and Space confirmation, exact copied unapproved successor for the same contract/date, original cancelled/read-only attribution, both history links, actual edit to 12.35 PLN and regeneration to 12.34 PLN. Final database checks retained original business/approval fields and one active successor. Revisiting the cancelled review offered no new confirmation. The rebuilt seven-check smoke also proved concurrent/repeated confirmations return the same successor.
 
-Full serial implementation review covers phases 1–3. Verdict: NEEDS ATTENTION for mobile verification only; Layout submit-listener and smoke cleanup findings are fixed. Progress 3.4 remains unchecked because the review still carries the unresolved validation finding. The human requested final desktop/review reporting with mobile explicitly pending.
+Pointer activation intermittently failed in the emulated viewport with transport timeout os10060; this was not treated as an application failure. Supported keyboard Space/Return and page-specific selector waits completed the flow after browser focus was restored through the desktop tab. No denied native control was retried or bypassed. The error log contains only the old pre-fix origin error, with no error from the rebuilt origin 65091.
+
+Affected gates after the Topbar change passed: build, lint (zero errors, six existing warnings), Astro check (zero errors/warnings, five hints), dashboard contract check, rebuilt workflow smoke (7/7) and desktop/mobile UI checks. Existing full regression results remain 73/73 invoice tests and 33/33 contract tests; these were not repeated for the layout-only correction. Both previously recorded deliberate-break checks remain valid.
+
+The full serial implementation review covers phases 1–3 and concludes APPROVED with no unresolved findings. This is self-review, not independent/native/provider approval. No publication, hosted migration, archive or roadmap advancement is included.
 
 ## Testing Strategy
 
@@ -122,5 +127,5 @@ Additive migration preserves existing records with null cancellation/link fields
 
 - [x] 3.1 Built replacement workflow smoke passes: `npm run smoke:invoice-replacements`. — 6767e05
 - [x] 3.2 Regression suites and final build, Astro check and lint pass. — 6767e05
-- [ ] 3.3 Browser verification covers confirm/Back, original history, successor links, editable replacement and desktop/mobile keyboard access.
-- [ ] 3.4 Full implementation review covers phases 1, 2 and 3 and all actionable findings are resolved.
+- [x] 3.3 Browser verification covers confirm/Back, original history, successor links, editable replacement and desktop/mobile keyboard access.
+- [x] 3.4 Full implementation review covers phases 1, 2 and 3 and all actionable findings are resolved.
