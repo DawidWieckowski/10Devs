@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   approvalReview,
+  cancellationReview,
+  submitInvoiceReplacement,
   submitInvoiceApproval,
   invoiceDetail,
   invoiceEditForm,
@@ -39,6 +41,9 @@ const invoice: Invoice = {
   status: "unapproved",
   approved_at: null,
   approved_by: null,
+  cancelled_at: null,
+  cancelled_by: null,
+  replaces_invoice_id: null,
   revision: 3,
   payment_cycle: "monthly",
   currency: "PLN",
@@ -352,4 +357,64 @@ void test("approval review loads the saved snapshot only and never offers anothe
   assert.equal((await approvalReview("invalid", neverWrite)).status, 404);
   assert.equal((await approvalReview(id, () => Promise.resolve({ kind: "success", value: null }))).canApprove, false);
   assert.equal((await approvalReview(id, () => Promise.resolve({ kind: "unavailable" }))).status, 503);
+});
+
+void test("replacement requires authentication, same origin and strict deliberate reviewed confirmation", async () => {
+  const confirmation = { expected_revision: "3", action: "confirm" };
+  assert.equal((await submitInvoiceReplacement(post(confirmation), null, id, neverWrite)).response?.status, 401);
+  for (const origin of [null, "null", "https://foreign.example"])
+    assert.equal(
+      (await submitInvoiceReplacement(post(confirmation, origin), user, id, neverWrite)).response?.status,
+      403,
+    );
+  assert.equal((await submitInvoiceReplacement(post(confirmation), user, "invalid", neverWrite)).response?.status, 404);
+  for (const raw of [
+    { action: "confirm" },
+    { expected_revision: "3" },
+    { ...confirmation, action: "cancel" },
+    { ...confirmation, amount: "0.01" },
+    { ...confirmation, cancelled_by: user },
+    { ...confirmation, expected_revision: "-1" },
+  ] as Record<string, string>[])
+    assert.equal((await submitInvoiceReplacement(post(raw), user, id, neverWrite)).form?.status, 422);
+  const duplicate = new URLSearchParams(confirmation);
+  duplicate.append("expected_revision", "3");
+  assert.equal((await submitInvoiceReplacement(post(duplicate), user, id, neverWrite)).form?.status, 422);
+  const result = await submitInvoiceReplacement(post(confirmation), user, id, (actual, revision) => {
+    assert.equal(actual, id);
+    assert.equal(revision, 3);
+    return Promise.resolve({ kind: "replaced", replacementId: contractId });
+  });
+  assert.equal(result.response?.status, 303);
+  assert.equal(result.response.headers.get("Location"), "/invoices/" + contractId);
+  assert.equal(result.response.headers.get("Cache-Control"), "private, no-store");
+});
+void test("replacement failures require fresh review and cancellation review only offers approved saved snapshots", async () => {
+  for (const [kind, status] of [
+    ["stale", 409],
+    ["not_approved", 409],
+    ["invalid", 422],
+    ["missing", 404],
+    ["unavailable", 503],
+  ] as const) {
+    const result = await submitInvoiceReplacement(post({ expected_revision: "3", action: "confirm" }), user, id, () =>
+      Promise.resolve({ kind }),
+    );
+    assert.equal(result.response?.status ?? result.form?.status, status);
+  }
+  const pending = await cancellationReview(id, () => Promise.resolve({ kind: "success", value: invoice }));
+  assert.equal(pending.canReplace, false);
+  assert.equal(pending.status, 409);
+  const approved = { ...invoice, status: "approved", approved_at: "2026-12-06T12:00:00Z", approved_by: user };
+  const review = await cancellationReview(id, () => Promise.resolve({ kind: "success", value: approved }));
+  assert.equal(review.canReplace, true);
+  assert.deepEqual(review.invoice, approved);
+  assert.equal(
+    (
+      await cancellationReview(id, () =>
+        Promise.resolve({ kind: "success", value: { ...approved, status: "cancelled" } }),
+      )
+    ).canReplace,
+    false,
+  );
 });

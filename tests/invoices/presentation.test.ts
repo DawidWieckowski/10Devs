@@ -12,6 +12,9 @@ const invoice: Invoice = {
   status: "unapproved",
   approved_at: null,
   approved_by: null,
+  cancelled_at: null,
+  cancelled_by: null,
+  replaces_invoice_id: null,
   revision: 0,
   customer_name: "Snapshot customer",
   customer_address: "Snapshot address",
@@ -125,4 +128,21 @@ void test("all invoice presentations show actual approved state and authoritativ
   const unavailable = Object.fromEntries(invoiceEntries({ ...approved, approved_at: "invalid", approved_by: null }));
   assert.equal(unavailable["Approved at"], "Unavailable");
   assert.equal(unavailable["Approved by (employee reference)"], "Unavailable");
+});
+
+void test("cancelled history retains original approval and displays cancellation and predecessor", () => {
+  const cancelled = {
+    ...invoice,
+    status: "cancelled",
+    approved_at: "2026-12-03T12:00:00Z",
+    approved_by: invoice.id,
+    cancelled_at: "2026-12-06T12:00:00Z",
+    cancelled_by: invoice.contract_id,
+    replaces_invoice_id: invoice.contract_id,
+  };
+  const entries = Object.fromEntries(invoiceEntries(cancelled));
+  assert.equal(entries.Status, "Cancelled");
+  assert.equal(entries["Approved by (employee reference)"], invoice.id);
+  assert.equal(entries["Cancelled by (employee reference)"], invoice.contract_id);
+  assert.equal(entries["Replaces invoice"], invoice.contract_id);
 });

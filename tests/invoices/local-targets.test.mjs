@@ -84,3 +84,30 @@ for (const [name, override] of [
     assert.doesNotMatch(result.stdout, /PASS/);
   });
 }
+
+for (const [name, override] of [
+  ["hosted database", { SUPABASE_URL: "https://example.invalid" }],
+  ["missing disposable acknowledgment", { INVOICE_REPLACEMENT_SMOKE_DISPOSABLE: "" }],
+  ["missing session", { AO_SESSION_ID: "" }],
+  ["invalid project", { INVOICE_REPLACEMENT_TEST_PROJECT: "../retained" }],
+]) {
+  void test("replacement smoke refuses " + name + " before requests", () => {
+    const result = spawnSync(process.execPath, ["scripts/smoke-invoice-replacements.mjs"], {
+      encoding: "utf8",
+      timeout: 10000,
+      env: {
+        ...process.env,
+        SUPABASE_URL: "http://127.0.0.1:55321",
+        SUPABASE_KEY: "local-key",
+        SUPABASE_SERVICE_ROLE_KEY: "local-service",
+        AO_SESSION_ID: "refusal-test",
+        INVOICE_REPLACEMENT_TEST_PROJECT: "invoice-s07",
+        INVOICE_REPLACEMENT_SMOKE_DISPOSABLE: "1",
+        ...override,
+      },
+    });
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /requires loopback keys, a session-labelled disposable project/);
+    assert.doesNotMatch(result.stdout, /PASS/);
+  });
+}

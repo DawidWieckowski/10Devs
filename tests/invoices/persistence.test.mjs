@@ -7,7 +7,9 @@ import { createClient } from "@supabase/supabase-js";
 import { createContract } from "../../.test-build/src/lib/contracts/repository.js";
 import {
   approveInvoice,
+  cancelAndReplaceInvoice,
   getFirstInvoice,
+  getRecurringInvoices,
   getInvoice,
   editInvoice,
   regenerateInvoice,
@@ -1084,4 +1086,163 @@ void test("scheduling preserves approved snapshots and still creates later unapp
   assert.deepEqual(await invoiceById(invoice.id), approved);
   assert.equal((await admin.rpc("generate_due_invoices", { scheduled_at: "2020-03-31T12:00:00Z" })).error, null);
   assert.deepEqual(await invoiceById(invoice.id), approved);
+});
+
+void test("cancellation atomically copies the reviewed approved snapshot and preserves history across retries", async () => {
+  const contract = await save(input({ end_date: "2020-03-31" }));
+  const original = await read(contract.id);
+  assert.equal(
+    (
+      await editInvoice(
+        accounts[0].client,
+        original.id,
+        0,
+        editable(original, { amount: "0.01", customer_name: "Reviewed manual snapshot" }),
+      )
+    ).kind,
+    "saved",
+  );
+  assert.equal((await approveInvoice(accounts[0].client, original.id, 1)).kind, "approved");
+  const approved = await invoiceById(original.id);
+  const history = contractAndHistory(contract.id);
+  assert.equal((await cancelAndReplaceInvoice(accounts[1].client, original.id, 1)).kind, "stale");
+  assert.deepEqual(await invoiceById(original.id), approved);
+  const result = await cancelAndReplaceInvoice(accounts[1].client, original.id, approved.revision);
+  assert.equal(result.kind, "replaced");
+  const replacement = await invoiceById(result.replacementId);
+  const cancelled = await invoiceById(original.id);
+  assert.equal(cancelled.status, "cancelled");
+  assert.equal(cancelled.cancelled_by, accounts[1].id);
+  assert.ok(Number.isFinite(Date.parse(cancelled.cancelled_at)));
+  for (const [field, value] of Object.entries(approved))
+    if (!["status", "revision", "cancelled_at", "cancelled_by"].includes(field))
+      assert.deepEqual(cancelled[field], value, field);
+  assert.equal(cancelled.revision, approved.revision + 1);
+  assert.notEqual(replacement.id, original.id);
+  assert.equal(replacement.replaces_invoice_id, original.id);
+  assert.equal(replacement.contract_id, approved.contract_id);
+  assert.equal(replacement.due_date, approved.due_date);
+  assert.equal(replacement.status, "unapproved");
+  assert.equal(replacement.revision, 0);
+  for (const field of ["approved_at", "approved_by", "cancelled_at", "cancelled_by"])
+    assert.equal(replacement[field], null);
+  for (const field of snapshotFields) assert.equal(replacement[field], approved[field], field);
+  assert.deepEqual(contractAndHistory(contract.id), history);
+  assert.deepEqual(await cancelAndReplaceInvoice(accounts[0].client, original.id, approved.revision), {
+    kind: "replaced",
+    replacementId: replacement.id,
+  });
+  assert.deepEqual(await invoiceById(original.id), cancelled);
+  assert.deepEqual(await approveInvoice(accounts[0].client, original.id, cancelled.revision), {
+    kind: "not_approvable",
+  });
+  assert.equal(
+    (await editInvoice(accounts[0].client, original.id, cancelled.revision, editable(cancelled))).kind,
+    "not_editable",
+  );
+  assert.equal((await regenerateInvoice(accounts[0].client, original.id, cancelled.revision, 0)).kind, "not_editable");
+  assert.equal(
+    (await editInvoice(accounts[0].client, replacement.id, 0, editable(replacement, { amount: "12.34" }))).kind,
+    "saved",
+  );
+  assert.equal((await regenerateInvoice(accounts[1].client, replacement.id, 1, 0)).kind, "saved");
+  assert.equal((await invoiceById(replacement.id)).replaces_invoice_id, original.id);
+  assert.equal((await admin.rpc("generate_due_invoices", { scheduled_at: "2020-03-31T12:00:00Z" })).error, null);
+  assert.equal((await admin.rpc("generate_due_first_invoices", { scheduled_at: "2020-03-31T12:00:00Z" })).error, null);
+  const rows = await admin.from("invoices").select("*").eq("contract_id", contract.id);
+  assert.equal(rows.error, null);
+  assert.equal(rows.data.length, 4);
+  assert.equal(rows.data.filter((row) => row.due_date === original.due_date && row.status !== "cancelled").length, 1);
+  assert.deepEqual(await invoiceById(original.id), cancelled);
+});
+
+void test("competing replacements produce one successor and approved replacements can form a history chain", async () => {
+  const contract = await save();
+  const original = await read(contract.id);
+  assert.equal((await approveInvoice(accounts[0].client, original.id, 0)).kind, "approved");
+  const results = await Promise.all(accounts.map((account) => cancelAndReplaceInvoice(account.client, original.id, 1)));
+  assert.equal(results[0].kind, "replaced");
+  assert.deepEqual(results[1], results[0]);
+  const successor = await invoiceById(results[0].replacementId);
+  assert.equal((await cancelAndReplaceInvoice(accounts[0].client, successor.id, 0)).kind, "not_approved");
+  assert.equal((await approveInvoice(accounts[0].client, successor.id, 0)).kind, "approved");
+  const next = await cancelAndReplaceInvoice(accounts[1].client, successor.id, 1);
+  assert.equal(next.kind, "replaced");
+  assert.equal((await invoiceById(next.replacementId)).replaces_invoice_id, successor.id);
+  assert.equal((await read(contract.id)).id, original.id);
+  const rows = await admin.from("invoices").select("status").eq("contract_id", contract.id);
+  assert.equal(rows.data.length, 3);
+  assert.equal(rows.data.filter((row) => row.status !== "cancelled").length, 1);
+});
+
+void test("replacement rejects anonymous, forged, invalid and unrelated duplicate writes", async () => {
+  const contract = await save();
+  const original = await read(contract.id);
+  assert.ok(
+    (await anonymous.rpc("cancel_and_replace_invoice", { invoice_id: original.id, expected_revision: 0 })).error,
+  );
+  assert.equal((await cancelAndReplaceInvoice(accounts[0].client, original.id, 0)).kind, "not_approved");
+  assert.equal((await cancelAndReplaceInvoice(accounts[0].client, "invalid", 0)).kind, "invalid");
+  assert.equal((await cancelAndReplaceInvoice(accounts[0].client, original.id, -1)).kind, "invalid");
+  assert.equal((await cancelAndReplaceInvoice(accounts[0].client, randomUUID(), 0)).kind, "missing");
+  assert.ok((await accounts[0].client.from("invoices").update({ status: "cancelled" }).eq("id", original.id)).error);
+  const duplicate = { ...original };
+  delete duplicate.id;
+  assert.equal((await admin.from("invoices").insert(duplicate)).error?.code, "23505");
+  assert.equal((await approveInvoice(accounts[0].client, original.id, 0)).kind, "approved");
+  const result = await cancelAndReplaceInvoice(accounts[0].client, original.id, 1);
+  assert.equal(result.kind, "replaced");
+  assert.equal((await admin.from("invoices").insert(duplicate)).error?.code, "23505");
+  const other = await save();
+  assert.equal(
+    (
+      await admin
+        .from("invoices")
+        .insert({ ...duplicate, contract_id: other.id, due_date: "2020-02-29", replaces_invoice_id: randomUUID() })
+    ).error?.code,
+    "23503",
+  );
+  assert.deepEqual((await getInvoice(accounts[1].client, original.id)).value, await invoiceById(original.id));
+});
+
+void test("failed successor insertion rolls cancellation back and preserves the approved snapshot", async () => {
+  const contract = await save();
+  const original = await read(contract.id);
+  assert.equal((await approveInvoice(accounts[0].client, original.id, 0)).kind, "approved");
+  const approved = await invoiceById(original.id);
+  invoiceSql(
+    "create function public.reject_test_replacement() returns trigger language plpgsql as $$ begin if new.replaces_invoice_id is not null then raise check_violation using message='Injected successor failure'; end if; return new; end $$; create trigger reject_test_replacement before insert on public.invoices for each row execute function public.reject_test_replacement();",
+  );
+  try {
+    assert.equal((await cancelAndReplaceInvoice(accounts[0].client, original.id, 1)).kind, "invalid");
+  } finally {
+    invoiceSql(
+      "drop trigger reject_test_replacement on public.invoices; drop function public.reject_test_replacement();",
+    );
+  }
+  assert.deepEqual(await invoiceById(original.id), approved);
+  assert.equal((await admin.from("invoices").select("id").eq("contract_id", contract.id)).data.length, 1);
+});
+
+void test("replacement history does not split recurring due-date pagination or hide original records", async () => {
+  const contract = await save(input({ end_date: "2020-12-31" }));
+  assert.equal((await admin.rpc("generate_due_invoices", { scheduled_at: "2020-12-31T12:00:00Z" })).error, null);
+  const first = await getRecurringInvoices(accounts[0].client, contract.id, "2020-01-31");
+  assert.equal(first.kind, "success");
+  assert.equal(first.value.invoices.length, 10);
+  const boundary = first.value.invoices.at(-1);
+  assert.equal((await approveInvoice(accounts[0].client, boundary.id, 0)).kind, "approved");
+  const replacement = await cancelAndReplaceInvoice(accounts[0].client, boundary.id, 1);
+  assert.equal(replacement.kind, "replaced");
+  const again = await getRecurringInvoices(accounts[1].client, contract.id, "2020-01-31");
+  assert.equal(again.value.next, first.value.next);
+  assert.deepEqual(
+    again.value.invoices.map((row) => row.id),
+    first.value.invoices.map((row) => row.id),
+  );
+  assert.equal(again.value.invoices.at(-1).status, "cancelled");
+  const last = await getRecurringInvoices(accounts[1].client, contract.id, again.value.next);
+  assert.equal(last.value.invoices.length, 1);
+  assert.equal(last.value.invoices[0].due_date, "2020-12-31");
+  assert.equal(last.value.next, null);
 });

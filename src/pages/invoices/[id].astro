@@ -3,7 +3,7 @@ import Layout from "@/layouts/Layout.astro";
 import Topbar from "@/components/Topbar.astro";
 import { buttonVariants } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase";
-import { getInvoice } from "@/lib/invoices/repository";
+import { getInvoice, getInvoiceSuccessor } from "@/lib/invoices/repository";
 import { invoiceDetail } from "@/lib/invoices/http";
 import { invoiceEntries } from "@/lib/invoices/presentation";
 const id = Astro.params.id ?? "";
@@ -12,6 +12,7 @@ const detail = await invoiceDetail(id, (value) =>
   client ? getInvoice(client, value) : Promise.resolve({ kind: "unavailable" }),
 );
 const invoice = detail.invoice;
+const successor = invoice?.status === "cancelled" && client ? await getInvoiceSuccessor(client, id) : null;
 Astro.response.status = detail.status;
 Astro.response.headers.set("Cache-Control", "private, no-store");
 ---
@@ -38,9 +39,36 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
             ))}
           </dl>
           <p class="mt-4 text-sm text-muted-foreground">
-            Saved invoice details are independent of the contract. Corrections and replacement keep this invoice's
-            identity and due date.
+            Saved invoice details are independent of the contract. Editing and regeneration keep the invoice's identity
+            and due date. Cancelling an approved invoice creates a linked replacement with a new identity for the same
+            period.
           </p>
+          {invoice.replaces_invoice_id && (
+            <p class="mt-4">
+              <a class="underline" href={"/invoices/" + invoice.replaces_invoice_id}>
+                View cancelled predecessor
+              </a>
+            </p>
+          )}
+          {successor?.kind === "success" && successor.value && (
+            <p class="mt-4">
+              <a class="underline" href={"/invoices/" + successor.value.id}>
+                Open replacement invoice
+              </a>
+            </p>
+          )}
+          {invoice.status === "cancelled" && (successor?.kind !== "success" || !successor.value) && (
+            <p class="mt-4" role="alert">
+              Replacement history is temporarily unavailable. Reload this invoice to try again.
+            </p>
+          )}
+          {invoice.status === "approved" && (
+            <p class="mt-5">
+              <a class:list={buttonVariants({ variant: "outline" })} href={"/invoices/" + id + "/replace"}>
+                Cancel and replace invoice
+              </a>
+            </p>
+          )}
           {invoice.status === "unapproved" ? (
             <nav class="mt-5 flex flex-wrap gap-3" aria-label="Invoice actions">
               <a class:list={buttonVariants()} href={"/invoices/" + invoice.id + "/approve"}>

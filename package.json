@@ -19,7 +19,8 @@
     "test:invoices": "tsc -p tsconfig.contract-tests.json && node --test tests/invoices/persistence.test.mjs .test-build/tests/invoices/presentation.test.js .test-build/tests/invoices/scheduler.test.js tests/invoices/local-targets.test.mjs .test-build/tests/invoices/validation.test.js .test-build/tests/invoices/http.test.js",
     "smoke:invoices": "node scripts/smoke-invoices.mjs",
     "smoke:invoice-corrections": "node scripts/smoke-invoice-corrections.mjs",
-    "smoke:invoice-approvals": "node scripts/smoke-invoice-approvals.mjs"
+    "smoke:invoice-approvals": "node scripts/smoke-invoice-approvals.mjs",
+    "smoke:invoice-replacements": "node scripts/smoke-invoice-replacements.mjs"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.10",
