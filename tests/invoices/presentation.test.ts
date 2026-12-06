@@ -106,3 +106,23 @@ void test("regeneration presentation copies current snapshot fields while preser
   assert.equal(replacement.payment_cycle, "annual");
   assert.equal(Object.fromEntries(invoiceEntries(replacement)).Amount, "0.01 PLN");
 });
+
+void test("all invoice presentations show actual approved state and authoritative attribution in explicit UTC", () => {
+  const approved = {
+    ...invoice,
+    status: "approved",
+    approved_at: "2026-12-03T13:14:15+01:00",
+    approved_by: invoice.id,
+  };
+  const entries = Object.fromEntries(invoiceEntries(approved));
+  assert.equal(entries.Status, "Approved");
+  assert.equal(entries["Approved at"], "2026-12-03 12:14:15.000 UTC");
+  assert.equal(entries["Approved by (employee reference)"], invoice.id);
+  assert.equal(entries.Amount, "9999999999.99 PLN");
+  const pending = Object.fromEntries(invoiceEntries(invoice));
+  assert.equal(pending.Status, "Unapproved");
+  assert.equal("Approved at" in pending, false);
+  const unavailable = Object.fromEntries(invoiceEntries({ ...approved, approved_at: "invalid", approved_by: null }));
+  assert.equal(unavailable["Approved at"], "Unavailable");
+  assert.equal(unavailable["Approved by (employee reference)"], "Unavailable");
+});

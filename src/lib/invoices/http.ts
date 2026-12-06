@@ -1,7 +1,7 @@
 import { anonymousCrmResponse } from "../contracts/http.js";
 import type { InsuranceContract, ReadResult } from "../contracts/repository.js";
 import { isUuid } from "../contracts/validation.js";
-import type { Invoice, InvoiceMutationResult } from "./repository.js";
+import type { Invoice, InvoiceMutationResult, InvoiceApprovalResult } from "./repository.js";
 import { replacementInvoice } from "./presentation.js";
 import {
   invoiceEditableFields,
@@ -24,6 +24,9 @@ export interface InvoiceRegenerationState {
   message: string;
   reloadRequired: true;
 }
+export type InvoiceApprovalState = InvoiceRegenerationState;
+type ApprovalResponse = { response: Response; form?: never } | { form: InvoiceApprovalState; response?: never };
+type Approve = (id: string, revision: number) => Promise<InvoiceApprovalResult>;
 type EditResponse = { response: Response; form?: never } | { form: InvoiceFormState; response?: never };
 type RegenerationResponse = { response: Response; form?: never } | { form: InvoiceRegenerationState; response?: never };
 type Edit = (id: string, revision: number, fields: InvoiceFields) => Promise<InvoiceMutationResult>;
@@ -259,4 +262,69 @@ export async function regenerationPreview(
       message: "Current contract details are unavailable. No replacement can be confirmed.",
     };
   }
+}
+
+export async function submitInvoiceApproval(
+  request: Request,
+  userId: string | null,
+  id: string,
+  approve: Approve,
+): Promise<ApprovalResponse> {
+  const denied = boundary(request, userId, id);
+  if (denied) return { response: denied };
+  const failure = (status: number, message: string): ApprovalResponse => ({
+    form: { status, message, reloadRequired: true },
+  });
+  let read;
+  try {
+    read = await readForm(request, ["expected_revision", "action"]);
+  } catch {
+    return failure(400, "The confirmation could not be read. Open a fresh approval review.");
+  }
+  const expected = revision(read.raw.expected_revision);
+  if (read.unknown || expected === null || read.raw.action !== "confirm")
+    return failure(422, "Confirm approval from a fresh invoice review.");
+  let result: InvoiceApprovalResult;
+  try {
+    result = await approve(id, expected);
+  } catch {
+    result = { kind: "unavailable" };
+  }
+  switch (result.kind) {
+    case "approved":
+    case "already_approved":
+      return { response: saved(id) };
+    case "missing":
+      return { response: missing() };
+    case "stale":
+      return failure(
+        409,
+        "This invoice changed after your review. Nothing was approved. Open a fresh review before confirming.",
+      );
+    case "invalid":
+      return failure(422, "Approval could not be applied. Open a fresh invoice review.");
+    case "unavailable":
+      return failure(503, "Invoice storage is temporarily unavailable. Open a fresh review before trying again.");
+  }
+}
+export async function approvalReview(
+  id: string,
+  loadInvoice: (id: string) => Promise<ReadResult<Invoice | null>>,
+): Promise<{ status: number; invoice: Invoice | null; canApprove: boolean; message: string | null }> {
+  const detail = await invoiceDetail(id, loadInvoice);
+  if (!detail.invoice) return { ...detail, canApprove: false };
+  if (detail.invoice.status === "approved")
+    return {
+      ...detail,
+      canApprove: false,
+      message: "This invoice is already approved. Its snapshot and original approval are unchanged.",
+    };
+  if (detail.invoice.status !== "unapproved")
+    return {
+      ...detail,
+      status: 409,
+      canApprove: false,
+      message: "This invoice cannot be approved. Reload its details.",
+    };
+  return { ...detail, canApprove: true };
 }

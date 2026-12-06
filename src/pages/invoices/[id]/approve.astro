@@ -1,0 +1,111 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Topbar from "@/components/Topbar.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase";
+import { getInvoice } from "@/lib/invoices/repository";
+import { approvalReview } from "@/lib/invoices/http";
+import { invoiceEntries } from "@/lib/invoices/presentation";
+const id = Astro.params.id ?? "";
+const submitted = Astro.locals.invoiceApproval;
+const client = createClient(Astro.request.headers, Astro.cookies);
+const review = submitted
+  ? null
+  : await approvalReview(id, (value) =>
+      client ? getInvoice(client, value) : Promise.resolve({ kind: "unavailable" }),
+    );
+const invoice = review?.invoice;
+Astro.response.status = submitted?.status ?? review?.status ?? 503;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+
+<Layout title="Review invoice approval">
+  <div class="dark min-h-screen bg-background px-4 py-6 text-foreground">
+    <main class="mx-auto max-w-3xl" data-invoice-approval-path={"/invoices/" + id + "/approve"}>
+      <Topbar />
+      <h1 class="mb-4 text-3xl font-bold">Review invoice approval</h1>
+      <a class="mb-5 inline-block underline" href={"/invoices/" + id}>
+        Back to invoice
+      </a>
+      {invoice && !submitted ? (
+        <>
+          {review.canApprove ? (
+            <div class="mb-5 rounded-lg border border-border p-4" role="note">
+              <p class="font-semibold">
+                Approval makes this saved invoice read-only. You will no longer be able to edit or regenerate it.
+              </p>
+              <p class="mt-2">Review the saved snapshot below. Nothing changes until you confirm approval.</p>
+            </div>
+          ) : (
+            <p class="mb-5" role="status">
+              {review.message}
+            </p>
+          )}
+          <dl
+            class="divide-y divide-border rounded-lg border border-border bg-card px-5 text-card-foreground"
+            data-invoice-approval={invoice.id}
+          >
+            {invoiceEntries(invoice).map(([label, value]) => (
+              <div class="grid gap-1 py-3 sm:grid-cols-2">
+                <dt class="font-semibold">{label}</dt>
+                <dd class="break-words whitespace-pre-wrap">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {review.canApprove && (
+            <>
+              <p class="mt-4 text-sm text-muted-foreground">
+                If this invoice changes after your review, confirmation will be rejected. Open a fresh review before
+                approving the changed snapshot.
+              </p>
+              <form
+                id="invoice-approval-form"
+                method="POST"
+                action={"/api/invoices/" + id + "/approve"}
+                class="mt-5 flex flex-wrap gap-3"
+              >
+                <input type="hidden" name="expected_revision" value={invoice.revision} />
+                <input type="hidden" name="action" value="confirm" />
+                <button type="submit" class:list={buttonVariants()}>
+                  Confirm approval
+                </button>
+                <a class:list={buttonVariants({ variant: "outline" })} href={"/invoices/" + id}>
+                  Cancel
+                </a>
+              </form>
+            </>
+          )}
+        </>
+      ) : (
+        <div role="alert" tabindex="-1" class="rounded-lg border border-border p-4">
+          <p>{submitted?.message ?? review?.message ?? "The approval review is unavailable."}</p>
+          {submitted && (
+            <a class="mt-3 inline-block underline" href={"/invoices/" + id + "/approve"}>
+              Open a fresh review
+            </a>
+          )}
+        </div>
+      )}
+    </main>
+  </div>
+</Layout>
+<script>
+  const form = document.querySelector<HTMLFormElement>("#invoice-approval-form");
+  if (form)
+    form.addEventListener("submit", (event) => {
+      if (form.dataset.pending === "true") {
+        event.preventDefault();
+        return;
+      }
+      form.dataset.pending = "true";
+      const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+      if (button) {
+        button.disabled = true;
+        button.textContent = "Approving…";
+      }
+    });
+  window.addEventListener("pageshow", (event) => {
+    const path = document.querySelector<HTMLElement>("[data-invoice-approval-path]")?.dataset.invoiceApprovalPath;
+    if (event.persisted && path) window.location.replace(path);
+  });
+</script>

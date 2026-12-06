@@ -43,6 +43,9 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
           </p>
           {invoice.status === "unapproved" ? (
             <nav class="mt-5 flex flex-wrap gap-3" aria-label="Invoice actions">
+              <a class:list={buttonVariants()} href={"/invoices/" + invoice.id + "/approve"}>
+                Review approval
+              </a>
               <a class={buttonVariants()} href={"/invoices/" + invoice.id + "/edit"}>
                 Edit invoice
               </a>

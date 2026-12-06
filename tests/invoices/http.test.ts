@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
+  approvalReview,
+  submitInvoiceApproval,
   invoiceDetail,
   invoiceEditForm,
   regenerationPreview,
@@ -262,4 +264,92 @@ void test("regeneration preview uses exact current contract fields with fixed in
   );
   assert.equal(locked.status, 409);
   assert.equal(locked.replacement, null);
+});
+
+const approval = { expected_revision: "3", action: "confirm" };
+void test("approval enforces identity, origin and UUID before storage with private responses", async () => {
+  for (const origin of ["https://foreign.example", null, "null"]) {
+    const result = await submitInvoiceApproval(post(approval, origin), user, id, neverWrite);
+    assert.equal(result.response?.status, 403);
+    assert.equal(result.response.headers.get("Cache-Control"), "private, no-store");
+  }
+  assert.equal((await submitInvoiceApproval(post(approval), null, id, neverWrite)).response?.status, 401);
+  assert.equal((await submitInvoiceApproval(post(approval), user, "invalid", neverWrite)).response?.status, 404);
+});
+void test("approval accepts only deliberate action and one valid reviewed revision", async () => {
+  for (const value of ["", "-1", "1.2", "2147483648", "NaN"])
+    assert.equal(
+      (await submitInvoiceApproval(post({ ...approval, expected_revision: value }), user, id, neverWrite)).form?.status,
+      422,
+    );
+  for (const name of ["action", "expected_revision"]) {
+    const values = new URLSearchParams(approval);
+    values.append(name, approval[name as keyof typeof approval]);
+    assert.equal((await submitInvoiceApproval(post(values), user, id, neverWrite)).form?.status, 422);
+  }
+  for (const values of [
+    { action: "confirm" },
+    { expected_revision: "3" },
+    { ...approval, action: "cancel" },
+    { ...approval, approved_by: user },
+    { ...approval, amount: "0.01" },
+  ] as Record<string, string>[])
+    assert.equal((await submitInvoiceApproval(post(values), user, id, neverWrite)).form?.status, 422);
+  const malformed = new Request("https://crm.example/api/invoices/" + id + "/approve", {
+    method: "POST",
+    headers: { Origin: "https://crm.example", "Content-Type": "multipart/form-data" },
+    body: "malformed",
+  });
+  assert.equal((await submitInvoiceApproval(malformed, user, id, neverWrite)).form?.status, 400);
+});
+void test("new and repeated approvals redirect to the same saved invoice without browser snapshot fields", async () => {
+  for (const kind of ["approved", "already_approved"] as const) {
+    const result = await submitInvoiceApproval(post(approval), user, id, (actualId, expected) => {
+      assert.equal(actualId, id);
+      assert.equal(expected, 3);
+      return Promise.resolve({ kind });
+    });
+    assert.equal(result.response?.status, 303);
+    assert.equal(result.response.headers.get("Location"), "/invoices/" + id);
+    assert.equal(result.response.headers.get("Cache-Control"), "private, no-store");
+  }
+});
+void test("approval failures require fresh review and conceal provider diagnostics", async () => {
+  for (const [kind, status] of [
+    ["stale", 409],
+    ["missing", 404],
+    ["invalid", 422],
+    ["unavailable", 503],
+  ] as const) {
+    const result = await submitInvoiceApproval(post(approval), user, id, () => Promise.resolve({ kind }));
+    assert.equal(result.response?.status ?? result.form?.status, status);
+    if (result.form) assert.equal(result.form.reloadRequired, true);
+  }
+  const result = await submitInvoiceApproval(post(approval), user, id, () =>
+    Promise.reject(new Error("private provider diagnostic")),
+  );
+  assert.equal(result.form?.status, 503);
+  assert.ok(result.form);
+  assert.doesNotMatch(result.form.message, /private provider diagnostic/);
+});
+void test("approval review loads the saved snapshot only and never offers another approval for approved records", async () => {
+  const saved = await approvalReview(id, () => Promise.resolve({ kind: "success", value: invoice }));
+  assert.equal(saved.canApprove, true);
+  assert.deepEqual(saved.invoice, invoice);
+  assert.ok(saved.invoice);
+  assert.equal(saved.invoice.amount, "123.45");
+  const approved = { ...invoice, status: "approved", approved_at: "2026-12-03T12:00:00Z", approved_by: user };
+  const existing = await approvalReview(id, () => Promise.resolve({ kind: "success", value: approved }));
+  assert.equal(existing.status, 200);
+  assert.equal(existing.canApprove, false);
+  assert.deepEqual(existing.invoice, approved);
+  assert.match(existing.message ?? "", /already approved/);
+  assert.equal(invoiceEditForm(approved).reloadRequired, true);
+  assert.equal(
+    (await regenerationPreview(id, () => Promise.resolve({ kind: "success", value: approved }), neverWrite)).status,
+    409,
+  );
+  assert.equal((await approvalReview("invalid", neverWrite)).status, 404);
+  assert.equal((await approvalReview(id, () => Promise.resolve({ kind: "success", value: null }))).canApprove, false);
+  assert.equal((await approvalReview(id, () => Promise.resolve({ kind: "unavailable" }))).status, 503);
 });

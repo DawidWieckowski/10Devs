@@ -30,7 +30,10 @@ export function invoiceEntries(invoice: Invoice): [string, string][] {
   return [
     ["Invoice ID", invoice.id],
     ["Due date", invoice.due_date],
-    ["Status", "Unapproved"],
+    [
+      "Status",
+      invoice.status === "approved" ? "Approved" : invoice.status === "unapproved" ? "Unapproved" : "Unavailable",
+    ],
     ["Customer name", invoice.customer_name],
     ["Postal address", invoice.customer_address],
     ["Email", invoice.customer_email ?? "Not supplied"],
@@ -41,6 +44,7 @@ export function invoiceEntries(invoice: Invoice): [string, string][] {
     ["Policy number", invoice.policy_number ?? "Not supplied"],
     ["Payment cycle", invoice.payment_cycle],
     ["Amount", invoice.amount + " " + invoice.currency],
+    ...invoiceApprovalEntries(invoice),
   ];
 }
 
@@ -59,4 +63,17 @@ export function replacementInvoice(invoice: Invoice, contract: InsuranceContract
     amount: contract.amount,
     currency: contract.currency,
   };
+}
+
+export function invoiceApprovalEntries(invoice: Invoice): [string, string][] {
+  if (invoice.status !== "approved") return [];
+  const timestamp = invoice.approved_at ? new Date(invoice.approved_at) : null;
+  const time =
+    timestamp && Number.isFinite(timestamp.getTime())
+      ? timestamp.toISOString().replace("T", " ").replace("Z", " UTC")
+      : "Unavailable";
+  return [
+    ["Approved at", time],
+    ["Approved by (employee reference)", invoice.approved_by ?? "Unavailable"],
+  ];
 }

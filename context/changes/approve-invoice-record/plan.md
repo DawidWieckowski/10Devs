@@ -201,22 +201,22 @@ Before local resets back up auth, public AND contract_history, including the lat
 
 #### Automated
 
-- [x] 1.1 Fresh local migrations and seeded preservation pass: `npx.cmd supabase db reset --local` plus an isolated seeded migration-preservation probe.
-- [x] 1.2 Invoice and contract regressions pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [x] 1.3 Types and lint pass: `npx.cmd astro check` and `npm.cmd run lint`.
+- [x] 1.1 Fresh local migrations and seeded preservation pass: `npx.cmd supabase db reset --local` plus an isolated seeded migration-preservation probe. — 374843d
+- [x] 1.2 Invoice and contract regressions pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`. — 374843d
+- [x] 1.3 Types and lint pass: `npx.cmd astro check` and `npm.cmd run lint`. — 374843d
 
 ### Phase 2: Add employee approval flow
 
 #### Automated
 
-- [ ] 2.1 Build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
-- [ ] 2.2 Invoice and contract tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [ ] 2.3 Existing authentication and contract smoke pass: `npm.cmd run smoke` and `npm.cmd run smoke:contracts`.
+- [x] 2.1 Build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
+- [x] 2.2 Invoice and contract tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
+- [x] 2.3 Existing authentication and contract smoke pass: `npm.cmd run smoke` and `npm.cmd run smoke:contracts`.
 
 #### Manual
 
-- [ ] 2.4 As both employees, review and approve first and recurring invoices, cancel without writes, refresh and verify accurate approved status, approval time and employee reference across invoice and contract displays.
-- [ ] 2.5 Verify stale-review recovery, unchanged repeated approval, read-only approved details, and rejection of old edit/regeneration forms.
+- [x] 2.4 As both employees, review and approve first and recurring invoices, cancel without writes, refresh and verify accurate approved status, approval time and employee reference across invoice and contract displays.
+- [x] 2.5 Verify stale-review recovery, unchanged repeated approval, read-only approved details, and rejection of old edit/regeneration forms.
 
 ### Phase 3: Verify the complete workflow
 
