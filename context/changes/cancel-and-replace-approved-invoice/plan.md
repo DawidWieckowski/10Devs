@@ -104,23 +104,23 @@ Additive migration preserves existing records with null cancellation/link fields
 
 #### Automated
 
-- [x] 1.1 Invoice suite passes on a session-labelled empty disposable stack: `npm run test:invoices`.
-- [x] 1.2 Contract suite passes on the same disposable stack: `npm run test:contracts`.
+- [x] 1.1 Invoice suite passes on a session-labelled empty disposable stack: `npm run test:invoices`. — 6767e05
+- [x] 1.2 Contract suite passes on the same disposable stack: `npm run test:contracts`. — 6767e05
 
 ### Phase 2: Employee confirmation and history
 
 #### Automated
 
-- [x] 2.1 Invoice regression suite passes: `npm run test:invoices`.
-- [x] 2.2 Build passes: `npm run build`.
-- [x] 2.3 Astro diagnostics pass: `npx astro check`.
-- [x] 2.4 Lint passes: `npm run lint`.
+- [x] 2.1 Invoice regression suite passes: `npm run test:invoices`. — 6767e05
+- [x] 2.2 Build passes: `npm run build`. — 6767e05
+- [x] 2.3 Astro diagnostics pass: `npx astro check`. — 6767e05
+- [x] 2.4 Lint passes: `npm run lint`. — 6767e05
 
 ### Phase 3: End-to-end verification and review
 
 #### Automated
 
-- [x] 3.1 Built replacement workflow smoke passes: `npm run smoke:invoice-replacements`.
-- [x] 3.2 Regression suites and final build, Astro check and lint pass.
+- [x] 3.1 Built replacement workflow smoke passes: `npm run smoke:invoice-replacements`. — 6767e05
+- [x] 3.2 Regression suites and final build, Astro check and lint pass. — 6767e05
 - [ ] 3.3 Browser verification covers confirm/Back, original history, successor links, editable replacement and desktop/mobile keyboard access.
 - [ ] 3.4 Full implementation review covers phases 1, 2 and 3 and all actionable findings are resolved.
