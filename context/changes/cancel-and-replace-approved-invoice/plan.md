@@ -127,5 +127,5 @@ Additive migration preserves existing records with null cancellation/link fields
 
 - [x] 3.1 Built replacement workflow smoke passes: `npm run smoke:invoice-replacements`. — 6767e05
 - [x] 3.2 Regression suites and final build, Astro check and lint pass. — 6767e05
-- [x] 3.3 Browser verification covers confirm/Back, original history, successor links, editable replacement and desktop/mobile keyboard access.
-- [x] 3.4 Full implementation review covers phases 1, 2 and 3 and all actionable findings are resolved.
+- [x] 3.3 Browser verification covers confirm/Back, original history, successor links, editable replacement and desktop/mobile keyboard access. — edf9281
+- [x] 3.4 Full implementation review covers phases 1, 2 and 3 and all actionable findings are resolved. — edf9281
