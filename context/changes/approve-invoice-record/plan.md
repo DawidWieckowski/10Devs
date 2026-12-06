@@ -222,11 +222,11 @@ Before local resets back up auth, public AND contract_history, including the lat
 
 #### Automated
 
-- [x] 3.1 All regression tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`.
-- [x] 3.2 Actual built approval, correction, scheduling and access smoke pass: `npm.cmd run smoke:invoice-approvals`, `npm.cmd run smoke:invoice-corrections`, `npm.cmd run smoke:invoices`, `npm.cmd run smoke`, and `npm.cmd run smoke:contracts`.
-- [x] 3.3 Final build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`.
+- [x] 3.1 All regression tests pass: `npm.cmd run test:invoices` and `npm.cmd run test:contracts`. — b00e19f
+- [x] 3.2 Actual built approval, correction, scheduling and access smoke pass: `npm.cmd run smoke:invoice-approvals`, `npm.cmd run smoke:invoice-corrections`, `npm.cmd run smoke:invoices`, `npm.cmd run smoke`, and `npm.cmd run smoke:contracts`. — b00e19f
+- [x] 3.3 Final build, types and lint pass: `npm.cmd run build`, `npx.cmd astro check`, and `npm.cmd run lint`. — b00e19f
 
 #### Manual
 
-- [x] 3.4 Confirm two-employee approval/conflict/retry evidence and that subsequent scheduling preserves approved snapshots and still generates later periods.
-- [x] 3.5 Review migration-before-app rollout, retained-data rollback, local-only evidence and verification limitations in the guide.
+- [x] 3.4 Confirm two-employee approval/conflict/retry evidence and that subsequent scheduling preserves approved snapshots and still generates later periods. — b00e19f
+- [x] 3.5 Review migration-before-app rollout, retained-data rollback, local-only evidence and verification limitations in the guide. — b00e19f
