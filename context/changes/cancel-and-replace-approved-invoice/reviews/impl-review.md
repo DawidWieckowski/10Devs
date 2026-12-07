@@ -6,6 +6,7 @@
 - **Scope:** Full implementation, desktop and genuine mobile viewport verification
 - **Reviewed phases:** 1, 2, 3
 - **Date:** 2026-12-07
+- **Reviewed head:** 1a7b58a (full phases 1–3 revalidation before archive)
 - **Verdict:** APPROVED
 - **Findings:** 0 unresolved critical, 0 unresolved warnings; F1 verified and F2–F4 fixed
 - **Review method:** Plan-drift and safety/pattern passes performed serially in the implementation session. Independent Orchestrator review was requested, but no reviewer session was available at review completion. This is not an independent provider or native PR approval.
@@ -96,3 +97,15 @@
 The 2026-12-07 follow-up completed the genuine mobile gate and verified the responsive Topbar correction. Mobile screenshots are scaled physical captures from the human-set 390 × 844 viewport; desktop regression is 1920 × 1080 in a separate tab. Pointer transport timeouts were resolved for workflow verification through supported keyboard activation and focus recovery, without changing application behavior or bypassing denied native access. No new application error occurred on rebuilt origin 65091.
 
 The layout-only follow-up reran build, lint, Astro diagnostics, dashboard contract check, seven-check built smoke and desktop/mobile UI verification. Earlier invoice 73/73 and contract 33/33 suites remain the full regression evidence; they were not needlessly repeated. All findings are resolved. Review is serial self-review, not independent approval. Main checkout and retained data remain untouched. No push, PR, merge, hosted migration, deployment, archive or roadmap advancement occurred.
+
+## Current-HEAD pre-archive revalidation — 2026-12-07
+
+The full serial review was repeated against commit 1a7b58a, including the actual plan, all ten completed Progress rows, replacement migration/repository/HTTP/presentation and confirmation/history pages, shared Layout listener, responsive Topbar follow-up, and test/smoke assertions. Plan-adherence and safety/pattern passes found no new unresolved defect. Reviewed phases remain explicitly 1, 2 and 3. This is serial self-review, not independent/native/provider approval; no PR exists and publication is prohibited.
+
+Fresh invoice tests passed 73/73 and contract tests passed 33/33 on a separate session-labelled review stack on loopback port 56321. A temporary config initially named the wrong SQL container; the fixture identity guard rejected it before test SQL changes. Correcting only the temporary config produced the passing run and left the retained/live stacks untouched.
+
+Lint and dashboard contract checks passed with six existing non-blocking warnings. Astro diagnostics passed with zero errors, zero warnings and five existing deprecation hints. The live preview held a Windows lock on the default dist/client output, so the fresh build used the documented Astro --outDir option with a temporary output directory and passed. The committed seven-check smoke logic then passed against that fresh output and the review stack, using a temporary module runner that changed package resolution and build-config location only. No repository source was altered for those environment adaptations. Fixtures and harnesses from the review smoke were cleaned successfully; the separately retained human preview remains live.
+
+The existing genuine 390 × 844 mobile and 1920 × 1080 desktop observations, before/after Topbar captures, exact copied snapshot and immutability comparisons, actual correction/regeneration, cancelled-form guard and horizontal-scroll hash comparison were rechecked as evidence for the unchanged application source at this head. No mobile gate was waived. Progress remains 10/10 and all findings remain resolved. Verdict: APPROVED.
+
+Archive readiness was separately diagnosed. The worker has no context/foundation/roadmap.md; it must not be created by archive, and the untracked authoritative main-checkout roadmap remains outside the permitted write scope. Remote default was freshly resolved and origin/main refreshed at 0717b2dee1da628af18389fae20640aee3b7e70d in a complete repository. Existing Progress commits 6767e05 (rows 1.1, 1.2, 2.1–2.4, 3.1, 3.2) and edf9281 (3.3, 3.4) resolve but are outside that target history, consistent with the authorized local-only workflow. No merged implementation PR or verified integration mapping exists. The requested local archive preserves every existing SHA suffix; no repointing or integration claim is made. Main-roadmap reconciliation remains a separate scoped follow-up.
