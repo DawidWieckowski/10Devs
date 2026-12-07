@@ -1,7 +1,7 @@
 ---
 change_id: administrator-provisions-employees
 title: Administrator provisions employee accounts
-status: implementing
+status: impl_reviewed
 created: 2026-12-07
 updated: 2026-12-07
 archived_at: null

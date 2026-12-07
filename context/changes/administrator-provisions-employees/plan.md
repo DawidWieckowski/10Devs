@@ -170,18 +170,18 @@ No schema migration. Existing accounts without trusted administrator metadata re
 
 #### Automated
 
-- [x] 2.1 Employee HTTP and validation tests pass; deliberate role-guard break makes tests fail.
-- [x] 2.2 Build, Astro check, lint and dashboard contract check pass.
+- [x] 2.1 Employee HTTP and validation tests pass; deliberate role-guard break makes tests fail. — 13bf74c
+- [x] 2.2 Build, Astro check, lint and dashboard contract check pass. — 13bf74c
 
 ### Phase 3: Persistence, browser verification and review
 
 #### Automated
 
-- [ ] 3.1 Isolated built-runtime security and persistence smoke passes with credential exposure checks.
-- [ ] 3.2 Existing contract/invoice suites pass on the isolated stack.
+- [x] 3.1 Isolated built-runtime security and persistence smoke passes with credential exposure checks.
+- [x] 3.2 Existing contract/invoice suites pass on the isolated stack.
 
 #### Manual
 
-- [ ] 3.3 Desktop administrator creation, validation, duplicate feedback, employee denial and shared CRM navigation are verified in the session Browser panel.
+- [x] 3.3 Desktop administrator creation, validation, duplicate feedback, employee denial and shared CRM navigation are verified in the session Browser panel.
 - [ ] 3.4 Genuine 390x844 administrator form, keyboard focus, feedback, long identifiers and overflow are verified without changing retained resources.
 - [ ] 3.5 Full phases 1–3 implementation review has no unresolved actionable findings and records evidence and limitations.
