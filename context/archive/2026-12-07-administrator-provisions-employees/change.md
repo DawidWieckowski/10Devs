@@ -1,10 +1,10 @@
 ---
 change_id: administrator-provisions-employees
 title: Administrator provisions employee accounts
-status: impl_reviewed
+status: archived
 created: 2026-12-07
 updated: 2026-12-07
-archived_at: null
+archived_at: 2026-12-07T11:59:10Z
 ---
 
 ## Notes
