@@ -1,10 +1,10 @@
 ---
 change_id: copy-contract-from-selected-date
 title: Copy a contract from an employee-selected date
-status: impl_reviewed
+status: archived
 created: 2026-12-07
 updated: 2026-12-07
-archived_at: null
+archived_at: 2026-12-07T23:13:37Z
 ---
 
 ## Notes
