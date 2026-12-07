@@ -1,7 +1,7 @@
 ---
 change_id: copy-contract-from-selected-date
 title: Copy a contract from an employee-selected date
-status: implementing
+status: impl_reviewed
 created: 2026-12-07
 updated: 2026-12-07
 archived_at: null

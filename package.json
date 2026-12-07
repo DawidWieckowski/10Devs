@@ -3,6 +3,7 @@
   "type": "module",
   "version": "0.0.1",
   "scripts": {
+    "smoke:contract-copy": "node scripts/smoke-contract-copy.mjs",
     "test:copy:unit": "tsc -p tsconfig.contract-tests.json && node --test .test-build/tests/contracts/copy.test.js .test-build/tests/contracts/draft.test.js",
     "test:employees:unit": "tsc -p tsconfig.contract-tests.json && node --test .test-build/tests/employees/*.test.js",
     "associate:administrator": "node scripts/associate-administrator.mjs",

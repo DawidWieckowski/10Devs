@@ -128,18 +128,18 @@ No migration. Copies use established contract insert, invoice dispatcher and his
 
 #### Automated
 
-- [x] 2.1 Draft tests pass for ordinary/copy/source/user isolation, restore, cancel and successful-save clearing.
-- [x] 2.2 Build, Astro check, lint and dashboard contract check pass with no new errors.
+- [x] 2.1 Draft tests pass for ordinary/copy/source/user isolation, restore, cancel and successful-save clearing. — c28f223
+- [x] 2.2 Build, Astro check, lint and dashboard contract check pass with no new errors. — c28f223
 
 ### Phase 3: Persistence, browser and full review
 
 #### Automated
 
-- [ ] 3.1 Isolated persistence/copy smoke passes including exact snapshots, original history immutability, scheduling and retries/concurrency.
-- [ ] 3.2 Existing contract, invoice and administrator regression gates pass on isolated resources.
+- [x] 3.1 Isolated persistence/copy smoke passes including exact snapshots, original history immutability, scheduling and retries/concurrency.
+- [x] 3.2 Existing contract, invoice and administrator regression gates pass on isolated resources.
 
 #### Manual
 
-- [ ] 3.3 Desktop actual browser flow verifies copy seed/edit/save, date errors, Cancel/Back, independent details and original records.
-- [ ] 3.4 Genuine 390x844 actual browser verifies the same flow, keyboard focus, draft isolation/refresh, long identifiers and overflow.
-- [ ] 3.5 Full phases 1–3 implementation review is APPROVED with no unresolved actionable findings and concrete evidence mapping.
+- [x] 3.3 Desktop actual browser flow verifies copy seed/edit/save, date errors, Cancel/Back, independent details and original records.
+- [x] 3.4 Genuine 390x844 actual browser verifies the same flow, keyboard focus, draft isolation/refresh, long identifiers and overflow.
+- [x] 3.5 Full phases 1–3 implementation review is APPROVED with no unresolved actionable findings and concrete evidence mapping.

@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
 import { createClient } from "@supabase/supabase-js";
 import { createContract, getContract, listContracts } from "../../.test-build/src/lib/contracts/repository.js";
+import { copyContractForm } from "../../.test-build/src/lib/contracts/copy.js";
 
 const url = process.env.SUPABASE_URL;
 const key = process.env.SUPABASE_KEY;
@@ -238,4 +239,35 @@ void test("validation rejects bad input before writing", async () => {
   const lookup = await first.client.from("insurance_contracts").select("id").eq("submission_id", data.submission_id);
   assert.equal(lookup.error, null);
   assert.deepEqual(lookup.data, []);
+});
+
+void test("editable copy saves independently once and leaves source and its invoice snapshot unchanged", async () => {
+  const first = accounts[0];
+  const original = await createContract(first.client, first.id, input());
+  assert.equal(original.kind, "success");
+  const originalInvoices = await admin.from("invoices").select("*,amount::text").eq("contract_id", original.value.id);
+  assert.equal(originalInvoices.error, null);
+  const fields = {
+    ...copyContractForm(original.value, randomUUID()).values,
+    customer_name: "Independent copied customer",
+    start_date: "2020-02-29",
+    end_date: "2020-02-29",
+  };
+  const results = await Promise.all([0, 1].map(() => createContract(first.client, first.id, fields)));
+  for (const result of results) assert.equal(result.kind, "success");
+  assert.equal(results[0].value.id, results[1].value.id);
+  assert.notEqual(results[0].value.id, original.value.id);
+  assert.equal(results[0].value.revision, 0);
+  assert.equal(results[0].value.amount, original.value.amount);
+  assert.equal(results[0].value.customer_name, "Independent copied customer");
+  assert.equal((await createContract(first.client, first.id, { ...fields, amount: "1.00" })).kind, "conflict");
+  assert.deepEqual((await getContract(accounts[1].client, original.value.id)).value, original.value);
+  assert.deepEqual(
+    (await admin.from("invoices").select("*,amount::text").eq("contract_id", original.value.id)).data,
+    originalInvoices.data,
+  );
+  const copiedInvoices = await admin.from("invoices").select("*").eq("contract_id", results[0].value.id);
+  assert.equal(copiedInvoices.error, null);
+  assert.equal(copiedInvoices.data.length, 1);
+  assert.equal(copiedInvoices.data[0].due_date, "2020-02-29");
 });
