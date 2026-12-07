@@ -9,7 +9,7 @@ export type Invoice = Omit<Row, "amount"> & { amount: string };
 
 // Cast in PostgreSQL so amounts never pass through JavaScript floating-point numbers.
 const columns =
-  "id,contract_id,due_date,created_at,customer_name,customer_address,customer_email,customer_phone,customer_tax_id,insurance_category,insured_subject,policy_number,payment_cycle,amount::text,currency,status,revision,approved_at,approved_by";
+  "id,contract_id,due_date,created_at,customer_name,customer_address,customer_email,customer_phone,customer_tax_id,insurance_category,insured_subject,policy_number,payment_cycle,amount::text,currency,status,revision,approved_at,approved_by,cancelled_at,cancelled_by,replaces_invoice_id";
 
 export async function getFirstInvoice(
   client: SupabaseClient<Database>,
@@ -21,6 +21,7 @@ export async function getFirstInvoice(
       .from("invoices")
       .select(columns)
       .eq("contract_id", contractId)
+      .is("replaces_invoice_id", null)
       .order("due_date", { ascending: true })
       .limit(1)
       .maybeSingle();
@@ -45,6 +46,7 @@ export async function getRecurringInvoices(
       .from("invoices")
       .select(columns)
       .eq("contract_id", contractId)
+      .is("replaces_invoice_id", null)
       .gt("due_date", after)
       .order("due_date", { ascending: true })
       .limit(recurringInvoicePageSize + 1);
@@ -136,7 +138,7 @@ export async function regenerateInvoice(
 }
 
 export interface InvoiceApprovalResult {
-  kind: "approved" | "already_approved" | "stale" | "missing" | "invalid" | "unavailable";
+  kind: "approved" | "already_approved" | "not_approvable" | "stale" | "missing" | "invalid" | "unavailable";
 }
 
 export async function approveInvoice(
@@ -154,6 +156,7 @@ export async function approveInvoice(
     switch (data) {
       case "approved":
       case "already_approved":
+      case "not_approvable":
       case "stale":
       case "missing":
       case "invalid":
@@ -161,6 +164,54 @@ export async function approveInvoice(
       default:
         return { kind: "unavailable" };
     }
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
+export type InvoiceReplacementResult =
+  | { kind: "replaced"; replacementId: string }
+  | { kind: "stale" | "missing" | "not_approved" | "invalid" | "unavailable" };
+
+export async function cancelAndReplaceInvoice(
+  client: SupabaseClient<Database>,
+  id: string,
+  revision: number,
+): Promise<InvoiceReplacementResult> {
+  if (!isUuid(id) || !validInvoiceRevision(revision)) return { kind: "invalid" };
+  try {
+    const { data, error } = await client.rpc("cancel_and_replace_invoice", {
+      invoice_id: id,
+      expected_revision: revision,
+    });
+    if (error) return { kind: "unavailable" };
+    if (data.kind === "replaced" && isUuid(data.replacement_id))
+      return { kind: "replaced", replacementId: data.replacement_id };
+    switch (data.kind) {
+      case "stale":
+      case "missing":
+      case "not_approved":
+      case "invalid":
+        return { kind: data.kind };
+      default:
+        return { kind: "unavailable" };
+    }
+  } catch {
+    return { kind: "unavailable" };
+  }
+}
+
+export async function getInvoiceSuccessor(
+  client: SupabaseClient<Database>,
+  id: string,
+): Promise<ReadResult<Invoice | null>> {
+  if (!isUuid(id)) return { kind: "success", value: null };
+  try {
+    const { data, error } = await client.from("invoices").select(columns).eq("replaces_invoice_id", id).maybeSingle();
+    if (error) return { kind: "unavailable" };
+    if (!data) return { kind: "success", value: null };
+    const amount = normalizeAmount(data.amount);
+    return amount ? { kind: "success", value: { ...data, amount } } : { kind: "unavailable" };
   } catch {
     return { kind: "unavailable" };
   }

@@ -23,6 +23,9 @@ export interface Database {
           revision: number;
           approved_at: string | null;
           approved_by: string | null;
+          cancelled_at: string | null;
+          cancelled_by: string | null;
+          replaces_invoice_id: string | null;
         };
         Insert: {
           id?: string;
@@ -44,6 +47,9 @@ export interface Database {
           revision?: number;
           approved_at?: string | null;
           approved_by?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          replaces_invoice_id?: string | null;
         };
         Update: {
           id?: string;
@@ -65,6 +71,9 @@ export interface Database {
           revision?: number;
           approved_at?: string | null;
           approved_by?: string | null;
+          cancelled_at?: string | null;
+          cancelled_by?: string | null;
+          replaces_invoice_id?: string | null;
         };
         Relationships: [
           {
@@ -142,6 +151,10 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      cancel_and_replace_invoice: {
+        Args: { invoice_id: string; expected_revision: number };
+        Returns: { kind: string; replacement_id?: string };
+      };
       approve_invoice: {
         Args: { invoice_id: string; expected_revision: number };
         Returns: string;

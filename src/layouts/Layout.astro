@@ -51,7 +51,10 @@ const { title = "10x Astro Starter", savedContractSubmissionId } = Astro.props;
         "submit",
         (event) => {
           const form = event.target;
-          if (form instanceof HTMLFormElement && new URL(form.action).pathname === "/api/auth/signout")
+          if (
+            form instanceof HTMLFormElement &&
+            new URL(form.getAttribute("action") ?? "", window.location.href).pathname === "/api/auth/signout"
+          )
             activateDraftUser(storage, null);
         },
         true,

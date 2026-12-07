@@ -1,0 +1,38 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Topbar from "@/components/Topbar.astro";
+import EmployeeForm from "@/components/employees/EmployeeForm";
+import { isAdministrator } from "@/lib/employees/authorization";
+const authorized = isAdministrator(Astro.locals.user);
+const state = Astro.locals.employeeForm ?? { email: "", errors: {}, status: 200 };
+Astro.response.status = authorized ? state.status : 403;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+const created = authorized && !Astro.locals.employeeForm && Astro.url.searchParams.get("created") === "1";
+---
+
+<Layout title="Employee accounts">
+  <div class="dark min-h-screen bg-background px-4 py-6 text-foreground">
+    <main class="mx-auto max-w-2xl">
+      <Topbar />
+      {authorized ? (
+        <>
+          <h1 class="mb-3 text-3xl font-bold">Create employee account</h1>
+          <p class="mb-6 text-muted-foreground">
+            Employees can sign in and share access to all CRM contracts and invoices. They cannot create accounts.
+          </p>
+          {created && (
+            <p role="status" class="mb-6 rounded-lg border border-border bg-muted p-4">
+              Employee account created. Share the initial credentials through a private channel.
+            </p>
+          )}
+          <EmployeeForm state={state} client:load />
+        </>
+      ) : (
+        <>
+          <h1 class="mb-3 text-3xl font-bold">Administrator access required</h1>
+          <p class="text-muted-foreground">Only an administrator can create employee accounts.</p>
+        </>
+      )}
+    </main>
+  </div>
+</Layout>

@@ -1,7 +1,7 @@
 import { anonymousCrmResponse } from "../contracts/http.js";
 import type { InsuranceContract, ReadResult } from "../contracts/repository.js";
 import { isUuid } from "../contracts/validation.js";
-import type { Invoice, InvoiceMutationResult, InvoiceApprovalResult } from "./repository.js";
+import type { Invoice, InvoiceMutationResult, InvoiceApprovalResult, InvoiceReplacementResult } from "./repository.js";
 import { replacementInvoice } from "./presentation.js";
 import {
   invoiceEditableFields,
@@ -294,6 +294,8 @@ export async function submitInvoiceApproval(
     case "approved":
     case "already_approved":
       return { response: saved(id) };
+    case "not_approvable":
+      return failure(409, "This invoice cannot be approved. Reload its details.");
     case "missing":
       return { response: missing() };
     case "stale":
@@ -327,4 +329,63 @@ export async function approvalReview(
       message: "This invoice cannot be approved. Reload its details.",
     };
   return { ...detail, canApprove: true };
+}
+
+export async function submitInvoiceReplacement(
+  request: Request,
+  userId: string | null,
+  id: string,
+  replace: (id: string, revision: number) => Promise<InvoiceReplacementResult>,
+): Promise<ApprovalResponse> {
+  const denied = boundary(request, userId, id);
+  if (denied) return { response: denied };
+  const failure = (status: number, message: string): ApprovalResponse => ({
+    form: { status, message, reloadRequired: true },
+  });
+  let read;
+  try {
+    read = await readForm(request, ["expected_revision", "action"]);
+  } catch {
+    return failure(400, "The confirmation could not be read. Open a fresh cancellation review.");
+  }
+  const expected = revision(read.raw.expected_revision);
+  if (read.unknown || expected === null || read.raw.action !== "confirm")
+    return failure(422, "Confirm cancellation and replacement from a fresh review.");
+  let result: InvoiceReplacementResult;
+  try {
+    result = await replace(id, expected);
+  } catch {
+    result = { kind: "unavailable" };
+  }
+  switch (result.kind) {
+    case "replaced":
+      return { response: saved(result.replacementId) };
+    case "missing":
+      return { response: missing() };
+    case "stale":
+      return failure(409, "This invoice changed after your review. Open a fresh review before confirming.");
+    case "not_approved":
+      return failure(409, "Only an approved invoice can be cancelled and replaced. Reload its details.");
+    case "invalid":
+      return failure(422, "Cancellation and replacement could not be applied. Open a fresh review.");
+    case "unavailable":
+      return failure(503, "Invoice storage is temporarily unavailable. Reload the invoice before trying again.");
+  }
+}
+
+export async function cancellationReview(
+  id: string,
+  loadInvoice: (id: string) => Promise<ReadResult<Invoice | null>>,
+): Promise<{ status: number; invoice: Invoice | null; canReplace: boolean; message: string | null }> {
+  const detail = await invoiceDetail(id, loadInvoice);
+  if (!detail.invoice) return { ...detail, canReplace: false };
+  const canReplace = detail.invoice.status === "approved";
+  return {
+    ...detail,
+    status: canReplace ? 200 : 409,
+    canReplace,
+    message: canReplace
+      ? null
+      : "Only an approved invoice can be cancelled and replaced. Open its details to view history.",
+  };
 }

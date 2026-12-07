@@ -1,0 +1,115 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Topbar from "@/components/Topbar.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase";
+import { getInvoice } from "@/lib/invoices/repository";
+import { cancellationReview } from "@/lib/invoices/http";
+import { invoiceEntries } from "@/lib/invoices/presentation";
+const id = Astro.params.id ?? "";
+const submitted = Astro.locals.invoiceReplacement;
+const client = createClient(Astro.request.headers, Astro.cookies);
+const review = submitted
+  ? null
+  : await cancellationReview(id, (value) =>
+      client ? getInvoice(client, value) : Promise.resolve({ kind: "unavailable" }),
+    );
+const invoice = review?.invoice;
+Astro.response.status = submitted?.status ?? review?.status ?? 503;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+
+<Layout title="Cancel and replace invoice">
+  <div class="dark min-h-screen bg-background px-4 py-6 text-foreground">
+    <main class="mx-auto max-w-3xl" data-invoice-replacement-path={"/invoices/" + id + "/replace"}>
+      <Topbar />
+      <h1 class="mb-4 text-3xl font-bold">Cancel and replace invoice</h1>
+      <a class="mb-5 inline-block underline" href={"/invoices/" + id}>
+        Back to invoice
+      </a>
+      {invoice && !submitted ? (
+        <>
+          {review.canReplace ? (
+            <div class="mb-5 rounded-lg border border-border p-4" role="note">
+              <p class="font-semibold">
+                This approved invoice will be cancelled and retained in history. A new unapproved replacement will copy
+                the saved details below for the same contract and due date.
+              </p>
+              <p class="mt-2">
+                The replacement can then be edited or regenerated. Nothing changes until you confirm cancellation and
+                replacement.
+              </p>
+            </div>
+          ) : (
+            <p class="mb-5" role="status">
+              {review.message}
+            </p>
+          )}
+          <dl
+            class="divide-y divide-border rounded-lg border border-border bg-card px-5 text-card-foreground"
+            data-invoice-replacement={invoice.id}
+          >
+            {invoiceEntries(invoice).map(([label, value]) => (
+              <div class="grid gap-1 py-3 sm:grid-cols-2">
+                <dt class="font-semibold">{label}</dt>
+                <dd class="break-words whitespace-pre-wrap">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          {review.canReplace && (
+            <>
+              <p class="mt-4 text-sm text-muted-foreground">
+                If this invoice changes after your review, confirmation will be rejected. Open a fresh review before
+                cancelling the changed snapshot.
+              </p>
+              <form
+                id="invoice-replacement-form"
+                method="POST"
+                action={"/api/invoices/" + id + "/replace"}
+                class="mt-5 flex flex-wrap gap-3"
+              >
+                <input type="hidden" name="expected_revision" value={invoice.revision} />
+                <input type="hidden" name="action" value="confirm" />
+                <button type="submit" class:list={buttonVariants()}>
+                  Confirm cancellation and replacement
+                </button>
+                <a class:list={buttonVariants({ variant: "outline" })} href={"/invoices/" + id}>
+                  Cancel
+                </a>
+              </form>
+            </>
+          )}
+        </>
+      ) : (
+        <div role="alert" tabindex="-1" class="rounded-lg border border-border p-4">
+          <p>{submitted?.message ?? review?.message ?? "The cancellation review is unavailable."}</p>
+          {submitted && (
+            <a class="mt-3 inline-block underline" href={"/invoices/" + id + "/replace"}>
+              Open a fresh review
+            </a>
+          )}
+        </div>
+      )}
+    </main>
+  </div>
+</Layout>
+<script>
+  const form = document.querySelector<HTMLFormElement>("#invoice-replacement-form");
+  if (form)
+    form.addEventListener("submit", (event) => {
+      if (form.dataset.pending === "true") {
+        event.preventDefault();
+        return;
+      }
+      form.dataset.pending = "true";
+      const button = form.querySelector<HTMLButtonElement>('button[type="submit"]');
+      if (button) {
+        button.disabled = true;
+        button.textContent = "Replacing…";
+      }
+    });
+  window.addEventListener("pageshow", (event) => {
+    const path = document.querySelector<HTMLElement>("[data-invoice-replacement-path]")?.dataset.invoiceReplacementPath;
+    if (event.persisted && path) window.location.replace(path);
+  });
+</script>

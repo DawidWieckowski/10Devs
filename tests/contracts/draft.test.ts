@@ -125,3 +125,28 @@ void test("corrupt stored data is ignored and cannot inject arbitrary field name
   saveContractDraft(tab, user, { ...draft, unwanted: "not a contract field" });
   assert.deepEqual(readContractDraft(tab, user), draft);
 });
+
+void test("ordinary and per-source copy drafts remain isolated through refresh, cancel and successful save", () => {
+  const tab = storage();
+  activateDraftUser(tab, user);
+  const firstCopy = { ...draft, submission_id: other, customer_name: "First source copy" };
+  const secondCopy = { ...draft, submission_id: user, customer_name: "Second source copy" };
+  saveContractDraft(tab, user, draft);
+  saveContractDraft(tab, user, firstCopy, "source-one");
+  saveContractDraft(tab, user, secondCopy, "source-two");
+  assert.deepEqual(readContractDraft(tab, user), draft);
+  assert.deepEqual(readContractDraft(tab, user, false, "source-one"), firstCopy);
+  assert.deepEqual(readContractDraft(tab, user, false, "source-two"), secondCopy);
+  assert.equal(readContractDraft(tab, user, true, "source-one"), null);
+  clearContractDraft(tab, user, undefined, "source-one");
+  assert.equal(readContractDraft(tab, user, false, "source-one"), null);
+  assert.deepEqual(readContractDraft(tab, user), draft);
+  assert.deepEqual(readContractDraft(tab, user, false, "source-two"), secondCopy);
+  clearContractDraft(tab, user, secondCopy.submission_id);
+  assert.equal(readContractDraft(tab, user, false, "source-two"), null);
+  assert.deepEqual(readContractDraft(tab, user), draft);
+  saveContractDraft(tab, user, firstCopy, "source-one");
+  activateDraftUser(tab, other);
+  assert.equal(readContractDraft(tab, user, false, "source-one"), null);
+  assert.equal(readContractDraft(tab, other, false, "source-one"), null);
+});

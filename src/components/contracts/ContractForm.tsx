@@ -13,6 +13,7 @@ interface Props {
   state: ContractFormState;
   userId: string;
   edit?: { id: string; revision: number | null };
+  copy?: { id: string };
 }
 const fieldClass =
   "mt-1 w-full rounded-lg border border-white/30 bg-slate-900 px-3 py-2 text-white focus:outline-none focus:ring-2 focus:ring-purple-300";
@@ -52,17 +53,20 @@ function subscribeToDraft(listener: () => void) {
   };
 }
 
-export default function ContractForm({ state, userId, edit }: Props) {
+export default function ContractForm({ state, userId, edit, copy }: Props) {
   const [pending, setPending] = useState(false);
   const editPath = edit ? `/contracts/${edit.id}/edit` : null;
+  const copyPath = copy ? `/contracts/${copy.id}/copy` : null;
+  const draftScope = copy?.id ?? "";
   const reloadRequired = Boolean(edit && (edit.revision === null || state.status === 409));
   const serverSubmissionId = state.values.submission_id ?? "";
   const draftSubmissionId = useCallback(
     () =>
       editPath
         ? ""
-        : (readContractDraft(draftStorage(), userId, state.status >= 400)?.submission_id ?? serverSubmissionId),
-    [editPath, serverSubmissionId, state.status, userId],
+        : (readContractDraft(draftStorage(), userId, state.status >= 400, draftScope)?.submission_id ??
+          serverSubmissionId),
+    [editPath, serverSubmissionId, state.status, userId, draftScope],
   );
   const submissionId = useSyncExternalStore(subscribeToDraft, draftSubmissionId, () => serverSubmissionId);
   const summary = useRef<HTMLDivElement>(null);
@@ -71,17 +75,17 @@ export default function ContractForm({ state, userId, edit }: Props) {
   const persistDraft = useCallback(
     (form: HTMLFormElement) => {
       const values = Object.fromEntries(new FormData(form));
-      const saved = saveContractDraft(draftStorage(), userId, values);
+      const saved = saveContractDraft(draftStorage(), userId, values, draftScope);
       window.dispatchEvent(new Event("contract-draft-change"));
       if (draftStatus.current)
         draftStatus.current.textContent = saved
           ? "Draft saved in this tab."
           : "Draft storage is unavailable. Keep this page open until you save the contract.";
     },
-    [userId],
+    [userId, draftScope],
   );
   function discardDraft() {
-    clearContractDraft(draftStorage(), userId);
+    clearContractDraft(draftStorage(), userId, undefined, draftScope);
   }
   const hasErrors = Boolean(state.message) || Object.keys(state.errors).length > 0;
   useEffect(() => {
@@ -98,7 +102,7 @@ export default function ContractForm({ state, userId, edit }: Props) {
     const storage = draftStorage();
     activateDraftUser(storage, userId);
     window.dispatchEvent(new Event("contract-draft-change"));
-    const recovered = readContractDraft(storage, userId, state.status >= 400);
+    const recovered = readContractDraft(storage, userId, state.status >= 400, draftScope);
     const form = formRef.current;
     if (recovered && form) {
       for (const [name, value] of Object.entries(recovered)) {
@@ -122,7 +126,7 @@ export default function ContractForm({ state, userId, edit }: Props) {
     function resetPending(event: PageTransitionEvent) {
       // Reopen a GET form so bfcache cannot resurrect saved drafts or replay an error POST.
       if (event.persisted) {
-        window.location.replace("/contracts/new");
+        window.location.replace(copyPath ?? "/contracts/new");
         return;
       }
       setPending(false);
@@ -131,7 +135,7 @@ export default function ContractForm({ state, userId, edit }: Props) {
     return () => {
       window.removeEventListener("pageshow", resetPending);
     };
-  }, [editPath, hasErrors, state, userId, persistDraft]);
+  }, [editPath, copyPath, draftScope, hasErrors, state, userId, persistDraft]);
 
   return (
     <form
@@ -140,7 +144,7 @@ export default function ContractForm({ state, userId, edit }: Props) {
         if (!edit) persistDraft(event.currentTarget);
       }}
       method="POST"
-      action={edit ? `/api/contracts/${edit.id}` : "/api/contracts"}
+      action={edit ? `/api/contracts/${edit.id}` : copy ? `/api/contracts/${copy.id}/copy` : "/api/contracts"}
       noValidate
       className="space-y-5"
       onSubmit={(event) => {
@@ -200,8 +204,8 @@ export default function ContractForm({ state, userId, edit }: Props) {
               </a>
             )
           ) : (
-            <a href="/contracts/new" onClick={discardDraft} className="mt-2 inline-block underline">
-              Start a new contract
+            <a href={copyPath ?? "/contracts/new"} onClick={discardDraft} className="mt-2 inline-block underline">
+              {copy ? "Start a new copy" : "Start a new contract"}
             </a>
           )}
         </div>
@@ -279,17 +283,21 @@ export default function ContractForm({ state, userId, edit }: Props) {
           ? "Start date can only change before billing begins, and the new date must be in the future. The end date is inclusive."
           : "Past and ended contracts are allowed. End date must be on or after start date."}
       </p>
-      <div className="flex items-center gap-5">
+      <div className="flex flex-wrap items-center gap-5">
         <button
           type="submit"
           disabled={pending || reloadRequired}
           className="rounded-lg bg-purple-600 px-5 py-3 font-semibold hover:bg-purple-500 disabled:opacity-60"
         >
-          {pending ? "Saving…" : edit ? "Save changes" : "Save contract"}
+          {pending ? "Saving…" : edit ? "Save changes" : copy ? "Save copied contract" : "Save contract"}
         </button>
         {edit ? (
           <a href={`/contracts/${edit.id}`} className="underline">
             Cancel
+          </a>
+        ) : copy ? (
+          <a href={`/contracts/${copy.id}`} onClick={discardDraft} className="underline">
+            Cancel copy
           </a>
         ) : (
           <a href="/contracts/new" onClick={discardDraft} className="underline">

@@ -1,18 +1,24 @@
 ---
+import { isAdministrator } from "@/lib/employees/authorization";
 const { user } = Astro.locals;
 ---
 
-<div class="mb-4 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80">
+<div class="mb-4 flex flex-col items-start justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-4 py-2 text-sm text-white/80 sm:flex-row sm:items-center">
   {user ? (
     <>
-      <span class="text-blue-100/70">{user.email}</span>
-      <div class="flex items-center gap-3">
+      <span class="min-w-0 max-w-full break-all text-blue-100/70">{user.email}</span>
+      <div class="flex shrink-0 flex-wrap items-center gap-3">
         <a href="/dashboard" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
           Dashboard
         </a>
         <a href="/contracts" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
           Contracts
         </a>
+        {isAdministrator(user) && (
+          <a href="/employees" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
+            Employees
+          </a>
+        )}
         <form method="POST" action="/api/auth/signout">
           <button type="submit" class="text-purple-300 transition-colors hover:text-purple-100 hover:underline">
             Sign out
