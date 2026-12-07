@@ -134,6 +134,12 @@ SUPABASE_KEY=<anon-key>
 
 ### Account access
 
+Administrators create confirmed employee accounts at `/employees` using an email and initial password. Share initial credentials through a private channel. Public registration stays disabled. Existing accounts without trusted administrator metadata retain employee access to the shared CRM.
+
+Configure `SUPABASE_SERVICE_ROLE_KEY` as a server-only secret alongside the existing Supabase URL and anonymous key. Never use a public/client environment variable for it, commit its value, or put it into browser code. Missing configuration makes account creation unavailable without granting extra access.
+
+To associate the first administrator, an operator first creates or selects an existing confirmed account using protected Supabase administration tools. Verify its UUID and email confirmation. In an operator shell with the correct project URL and service key supplied through protected environment variables, run `npm.cmd run associate:administrator -- <confirmed-user-uuid>`. The tool creates no account, accepts no password and preserves unrelated app metadata. It sets only trusted `app_metadata.crm_role` to `administrator`; user-editable metadata is never authority. There is no web promotion endpoint. To revoke access, remove that trusted role through protected Auth Admin tooling; the next authenticated request checks the current user record. Do not run operator tools against a hosted or retained project without authorization.
+
 Use confirmed, administrator-created accounts. Keep public signups disabled in the dedicated hosted project. Test credentials are supplied locally through `SMOKE_EMAIL` and `SMOKE_PASSWORD`; never commit them.
 
 ### Auth routes

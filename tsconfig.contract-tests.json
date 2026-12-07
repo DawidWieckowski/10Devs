@@ -15,6 +15,9 @@
     "src/types/database.ts",
     "tests/contracts/**/*.test.ts",
     "src/lib/invoices/**/*.ts",
-    "tests/invoices/**/*.test.ts"
+    "tests/invoices/**/*.test.ts",
+    "src/lib/employees/authorization.ts",
+    "src/lib/employees/http.ts",
+    "tests/employees/**/*.test.ts"
   ]
 }
