@@ -135,11 +135,11 @@ No migration. Copies use established contract insert, invoice dispatcher and his
 
 #### Automated
 
-- [x] 3.1 Isolated persistence/copy smoke passes including exact snapshots, original history immutability, scheduling and retries/concurrency.
-- [x] 3.2 Existing contract, invoice and administrator regression gates pass on isolated resources.
+- [x] 3.1 Isolated persistence/copy smoke passes including exact snapshots, original history immutability, scheduling and retries/concurrency. — 4f63bb3
+- [x] 3.2 Existing contract, invoice and administrator regression gates pass on isolated resources. — 4f63bb3
 
 #### Manual
 
-- [x] 3.3 Desktop actual browser flow verifies copy seed/edit/save, date errors, Cancel/Back, independent details and original records.
-- [x] 3.4 Genuine 390x844 actual browser verifies the same flow, keyboard focus, draft isolation/refresh, long identifiers and overflow.
-- [x] 3.5 Full phases 1–3 implementation review is APPROVED with no unresolved actionable findings and concrete evidence mapping.
+- [x] 3.3 Desktop actual browser flow verifies copy seed/edit/save, date errors, Cancel/Back, independent details and original records. — 4f63bb3
+- [x] 3.4 Genuine 390x844 actual browser verifies the same flow, keyboard focus, draft isolation/refresh, long identifiers and overflow. — 4f63bb3
+- [x] 3.5 Full phases 1–3 implementation review is APPROVED with no unresolved actionable findings and concrete evidence mapping. — 4f63bb3
