@@ -163,15 +163,15 @@ No schema migration. Existing accounts without trusted administrator metadata re
 
 #### Automated
 
-- [x] 1.1 Authority unit tests pass, including spoofed user metadata and missing role.
-- [x] 1.2 Type checking and lint pass for authority/configuration changes.
+- [x] 1.1 Authority unit tests pass, including spoofed user metadata and missing role. — b70b238
+- [x] 1.2 Type checking and lint pass for authority/configuration changes. — b70b238
 
 ### Phase 2: Guarded employee provisioning
 
 #### Automated
 
-- [ ] 2.1 Employee HTTP and validation tests pass; deliberate role-guard break makes tests fail.
-- [ ] 2.2 Build, Astro check, lint and dashboard contract check pass.
+- [x] 2.1 Employee HTTP and validation tests pass; deliberate role-guard break makes tests fail.
+- [x] 2.2 Build, Astro check, lint and dashboard contract check pass.
 
 ### Phase 3: Persistence, browser verification and review
 

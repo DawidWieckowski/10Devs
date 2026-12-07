@@ -1,6 +1,7 @@
 declare namespace App {
   interface Locals {
     user: import("@supabase/supabase-js").User | null;
+    employeeForm?: import("./lib/employees/http").EmployeeFormState;
     contractForm?: import("./lib/contracts/http").ContractFormState;
     invoiceEdit?: import("./lib/invoices/http").InvoiceFormState;
     invoiceReplacement?: import("./lib/invoices/http").InvoiceApprovalState;
