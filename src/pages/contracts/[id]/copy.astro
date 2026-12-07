@@ -1,0 +1,52 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Topbar from "@/components/Topbar.astro";
+import ContractForm from "@/components/contracts/ContractForm";
+import { createClient } from "@/lib/supabase";
+import { contractDetail, contractReference } from "@/lib/contracts/http";
+import { copyContractForm } from "@/lib/contracts/copy";
+import { getContract } from "@/lib/contracts/repository";
+const id = Astro.params.id ?? "";
+const submitted = Astro.locals.contractCopy;
+const detail = submitted
+  ? null
+  : await contractDetail(id, async (value) => {
+      const client = createClient(Astro.request.headers, Astro.cookies);
+      return client ? getContract(client, value) : { kind: "unavailable" };
+    });
+const source = detail?.contract;
+const state = submitted ?? (source ? copyContractForm(source, crypto.randomUUID()) : null);
+Astro.response.status = state?.status ?? detail?.status ?? 503;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+
+<Layout title="Copy contract">
+  <div class="dark min-h-screen bg-background px-4 py-6 text-foreground">
+    <main class="mx-auto max-w-3xl">
+      <Topbar />
+      <h1 class="mb-3 text-3xl font-bold">Copy contract</h1>
+      {state ? (
+        <>
+          <p class="mb-4 break-all">
+            <a href={`/contracts/${id}`} class="underline">
+              Source: {source ? contractReference(source) : `CRM-${id}`}
+            </a>
+          </p>
+          <p class="mb-7 text-muted-foreground">
+            Edit the current saved details and choose a start date for a separate contract. The original end date is
+            retained for editing; it must be on or after your chosen start. No dates are shifted automatically. Saving
+            creates independent invoices and leaves the original contract and history unchanged.
+          </p>
+          <ContractForm state={state} copy={{ id }} userId={Astro.locals.user?.id ?? ""} client:load />
+        </>
+      ) : (
+        <>
+          <p role="alert">{detail?.message}</p>
+          <a href="/contracts" class="mt-5 inline-block underline">
+            Back to contracts
+          </a>
+        </>
+      )}
+    </main>
+  </div>
+</Layout>

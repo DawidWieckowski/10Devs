@@ -57,11 +57,12 @@ export function readContractDraft(
   storage: DraftStorage | null,
   userId: string,
   hasServerResponse = false,
+  scope = "",
 ): DraftValues | null {
   if (!storage || hasServerResponse) return null;
   try {
     if (storage.getItem(activeUserKey) !== userId) return null;
-    const raw = storage.getItem(prefix + userId);
+    const raw = storage.getItem(prefix + userId + (scope ? ":" + scope : ""));
     if (!raw) return null;
     const parsed: unknown = JSON.parse(raw);
     return draftValues(parsed);
@@ -70,23 +71,41 @@ export function readContractDraft(
   }
 }
 
-export function saveContractDraft(storage: DraftStorage | null, userId: string, raw: unknown): boolean {
+export function saveContractDraft(storage: DraftStorage | null, userId: string, raw: unknown, scope = ""): boolean {
   const values = draftValues(raw);
   if (!storage || !values) return false;
   try {
     if (storage.getItem(activeUserKey) !== userId) return false;
-    storage.setItem(prefix + userId, JSON.stringify(values));
+    storage.setItem(prefix + userId + (scope ? ":" + scope : ""), JSON.stringify(values));
     return true;
   } catch {
     return false;
   }
 }
 
-export function clearContractDraft(storage: DraftStorage | null, userId: string, submissionId?: string): void {
+export function clearContractDraft(
+  storage: DraftStorage | null,
+  userId: string,
+  submissionId?: string,
+  scope = "",
+): void {
   if (!storage) return;
   try {
-    if (!submissionId || readContractDraft(storage, userId)?.submission_id === submissionId)
-      storage.removeItem(prefix + userId);
+    const userKey = prefix + userId;
+    if (!submissionId) {
+      storage.removeItem(userKey + (scope ? ":" + scope : ""));
+      return;
+    }
+    // Saved detail knows the submission UUID, so it can clear its matching scope.
+    const keys: string[] = [];
+    for (let index = 0; index < storage.length; index++) {
+      const key = storage.key(index);
+      if (key === userKey || key?.startsWith(userKey + ":")) keys.push(key);
+    }
+    for (const key of keys) {
+      const keyScope = key === userKey ? "" : key.slice(userKey.length + 1);
+      if (readContractDraft(storage, userId, false, keyScope)?.submission_id === submissionId) storage.removeItem(key);
+    }
   } catch {
     // Saving contracts remains usable even when draft storage is blocked.
   }

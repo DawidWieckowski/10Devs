@@ -121,15 +121,15 @@ No migration. Copies use established contract insert, invoice dispatcher and his
 
 #### Automated
 
-- [x] 1.1 Copy preparation and HTTP tests pass, including identity isolation, date validation, authorization and safe failures.
-- [x] 1.2 A deliberate identity-boundary break makes a focused test fail, and restored source passes type/lint checks.
+- [x] 1.1 Copy preparation and HTTP tests pass, including identity isolation, date validation, authorization and safe failures. — 4582775
+- [x] 1.2 A deliberate identity-boundary break makes a focused test fail, and restored source passes type/lint checks. — 4582775
 
 ### Phase 2: Copy view and isolated draft integration
 
 #### Automated
 
-- [ ] 2.1 Draft tests pass for ordinary/copy/source/user isolation, restore, cancel and successful-save clearing.
-- [ ] 2.2 Build, Astro check, lint and dashboard contract check pass with no new errors.
+- [x] 2.1 Draft tests pass for ordinary/copy/source/user isolation, restore, cancel and successful-save clearing.
+- [x] 2.2 Build, Astro check, lint and dashboard contract check pass with no new errors.
 
 ### Phase 3: Persistence, browser and full review
 
