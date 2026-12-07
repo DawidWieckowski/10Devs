@@ -183,5 +183,5 @@ No schema migration. Existing accounts without trusted administrator metadata re
 #### Manual
 
 - [x] 3.3 Desktop administrator creation, validation, duplicate feedback, employee denial and shared CRM navigation are verified in the session Browser panel.
-- [ ] 3.4 Genuine 390x844 administrator form, keyboard focus, feedback, long identifiers and overflow are verified without changing retained resources.
-- [ ] 3.5 Full phases 1–3 implementation review has no unresolved actionable findings and records evidence and limitations.
+- [x] 3.4 Genuine 390x844 administrator form, keyboard focus, feedback, long identifiers and overflow are verified without changing retained resources.
+- [x] 3.5 Full phases 1–3 implementation review has no unresolved actionable findings and records evidence and limitations.
