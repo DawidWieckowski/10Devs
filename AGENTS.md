@@ -1,48 +1,19 @@
 <!-- BEGIN @przeprogramowani/10x-cli -->
 
-## 10xDevs AI Toolkit - Module 2, Lesson 1
+## 10xDevs AI Toolkit - Module 2, Lesson 5 (10xDevs 4.0 UI)
 
-Move from sprint-zero setup to project orchestration with the **roadmap chain**:
+**For UI work on a view that already renders, start with `/10x-ui <view>`.** It is the
+entry point: a short pre-audit, a suggested change-id and the `/10x-new` command for you to
+run, then the audit brief for `/10x-research`. The visual change goes through the same chain
+as any other change (`/10x-new` → `/10x-research` → `/10x-plan` → `/10x-implement` →
+`/10x-impl-review`); `/10x-ui <change-id>` resumes at the first step not yet done. It carries
+the rules:
+when to start and which view, the audit into charges, the design-system contract as
+this repo realises it, the component states, the screenshot gate, and the rule that
+keeps the next agent on the contract. Its `references/` hold the quality checklist.
 
-```
-(Module 1 foundation docs) -> /10x-roadmap -> backlog-ready roadmap items
-```
-
-`/10x-roadmap` is the lesson focus. `/10x-new` is intentionally introduced in Module 2, Lesson 2, when a selected roadmap item becomes an implementation change folder.
-
-### Task Router - Where to start
-
-| Skill | Use it when |
-| --- | --- |
-| **Roadmap (lesson focus)** | |
-| `/10x-roadmap` | You have `context/foundation/prd.md` and a scaffolded project baseline, and you need a vertical-first MVP roadmap. The skill reads the PRD, inspects the code baseline, uses available foundation docs such as `tech-stack.md`, `infrastructure.md`, and `deploy-plan.md`, then writes `context/foundation/roadmap.md`. Use it BEFORE creating per-change folders or implementation plans. |
-| **Re-run upstream if needed** | |
-| `/10x-shape` / `/10x-prd` / `/10x-tech-stack-selector` / `/10x-bootstrapper` / `/10x-agents-md` / `/10x-infra-research` | Bundled from Module 1 so foundation contracts can be fixed before roadmap sequencing. If roadmap generation exposes a PRD gap, repair the PRD before pretending the backlog is ready. |
-
-### How the chain hands off
-
-- `/10x-roadmap` bridges product and implementation. It does not choose frameworks, design schemas, or write a per-change implementation plan.
-- The output is `context/foundation/roadmap.md`: ordered milestones, vertical slices, bounded foundations, dependencies, unknowns, risk, and backlog handoff fields.
-- Roadmap items should receive stable human-readable identifiers in backlog tools. The actual `context/changes/<change-id>/` folder is created in Lesson 2 with `/10x-new`.
-
-### Roadmap boundaries
-
-- Default to vertical slices: user-visible outcomes that cross UI, data, business logic, and integrations.
-- Horizontal work is allowed only as a bounded enabler that names the downstream vertical milestone it unlocks.
-- Avoid orphan horizontal work such as "build the whole database", "build all API endpoints", or "design the whole UI" before the first user-visible flow.
-- Roadmap is not a calendar estimate. Do not invent dates, story points, or sprint velocity unless the user explicitly asks for a separate planning artifact.
-
-### Foundation paths used by this lesson
-
-- `context/foundation/prd.md` - input
-- `context/foundation/tech-stack.md` - optional input
-- `context/foundation/infrastructure.md` - optional input
-- `context/deployment/deploy-plan.md` - optional input
-- `context/foundation/roadmap.md` - output
-- `context/foundation/lessons.md` - recurring rules and pitfalls
-- `docs/reference/contract-surfaces.md` - load-bearing names registry
-
-Skills must not write to `context/archive/`. Archived changes are immutable; if a resolved target path starts with `context/archive/`, abort with: "This change is archived. Open a new change with `/10x-new` instead."
+Building a view for the first time is not a `/10x-ui` job — build it through the
+ordinary chain, then come back to it with `/10x-ui`.
 
 <!-- END @przeprogramowani/10x-cli -->
 
