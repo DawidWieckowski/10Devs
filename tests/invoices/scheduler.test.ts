@@ -1,5 +1,6 @@
+/* eslint-disable no-console -- Tests capture console output without forwarding private fixture diagnostics. */
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import { generateDueInvoices, invoiceBatchLimit, warsawBillingDate } from "../../src/lib/invoices/scheduler.js";
 
 void test("Warsaw billing date follows midnight across winter, summer and both DST changes", () => {
@@ -79,3 +80,123 @@ void test("failed RPC and invalid counts never claim success", async () => {
   ])
     await assert.rejects(generateDueInvoices(Date.now(), env, () => Promise.resolve(result)));
 });
+
+const privateCanaries = {
+  key: "SYNTHETIC_ONLY_SERVICE_KEY_R6",
+  customer: "SYNTHETIC_ONLY_CUSTOMER_R6",
+  message: "SYNTHETIC_ONLY_MESSAGE_R6",
+  stack: "SYNTHETIC_ONLY_STACK_R6",
+  cause: "SYNTHETIC_ONLY_CAUSE_R6",
+};
+const diagnosticMethods = [
+  "log",
+  "info",
+  "warn",
+  "error",
+  "debug",
+  "trace",
+  "dir",
+  "dirxml",
+  "table",
+  "assert",
+  "group",
+  "groupCollapsed",
+] as const;
+interface DiagnosticCall {
+  method: (typeof diagnosticMethods)[number];
+  args: unknown[];
+}
+
+// Inspect non-enumerable Error fields and nested causes without serializing them away.
+function containsPrivateValue(value: unknown, forbidden: readonly unknown[], seen = new Set<object>()): boolean {
+  if (forbidden.some((item) => value === item)) return true;
+  if (typeof value === "string") return forbidden.some((item) => typeof item === "string" && value.includes(item));
+  if (value === null || typeof value !== "object" || seen.has(value)) return false;
+  seen.add(value);
+  if (
+    value instanceof Error &&
+    [value.message, value.stack, value.cause].some((item) => containsPrivateValue(item, forbidden, seen))
+  )
+    return true;
+  return Reflect.ownKeys(value).some((key) => {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    return (
+      containsPrivateValue(String(key), forbidden, seen) ||
+      (descriptor !== undefined && "value" in descriptor && containsPrivateValue(descriptor.value, forbidden, seen))
+    );
+  });
+}
+
+async function observeSchedule(t: TestContext, outbound: typeof fetch, invoke: () => Promise<void>) {
+  const calls: DiagnosticCall[] = [];
+  const requests: { target: Parameters<typeof fetch>[0]; init: Parameters<typeof fetch>[1] }[] = [];
+  const originalFetch = globalThis.fetch;
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Preserve identity for restoration checks; never call these references.
+  const originalConsole = diagnosticMethods.map((method) => console[method]);
+  let rejected = false;
+  let failure: unknown;
+  try {
+    t.mock.method(globalThis, "fetch", (target: Parameters<typeof fetch>[0], init: Parameters<typeof fetch>[1]) => {
+      requests.push({ target, init });
+      return outbound(target, init);
+    });
+    for (const method of diagnosticMethods)
+      t.mock.method(console, method, (...args: unknown[]) => {
+        calls.push({ method, args });
+      });
+    try {
+      await invoke();
+    } catch (error) {
+      rejected = true;
+      failure = error;
+    }
+  } finally {
+    t.mock.restoreAll();
+    assert.ok(globalThis.fetch === originalFetch, "fetch restored after observation");
+    assert.ok(
+      diagnosticMethods.every((method, index) => console[method] === originalConsole[index]),
+      "console restored after observation",
+    );
+  }
+  return { calls, requests, rejected, failure };
+}
+
+void test(
+  "diagnostic observer sees hidden Error details and restores globals on either callback outcome",
+  { concurrency: false },
+  async (t) => {
+    const cause = new Error(privateCanaries.cause);
+    const upstream = new Error(privateCanaries.message, { cause });
+    upstream.stack = privateCanaries.stack;
+    const nested: { error: Error; self?: unknown } = { error: upstream };
+    nested.self = nested;
+    for (const canary of [privateCanaries.message, privateCanaries.stack, privateCanaries.cause])
+      assert.ok(containsPrivateValue(nested, [canary]), "observer detects each hidden diagnostic field");
+    assert.ok(containsPrivateValue(nested, [upstream]), "observer detects raw error identity");
+    assert.ok(
+      !containsPrivateValue({ billing_date: "2026-11-11", inserted: 7 }, Object.values(privateCanaries)),
+      "safe aggregates remain allowed",
+    );
+    for (const shouldThrow of [false, true]) {
+      const observed = await observeSchedule(
+        t,
+        () => {
+          throw new Error("unexpected outbound request");
+        },
+        async () => {
+          console.error(nested);
+          if (shouldThrow) throw upstream;
+          await Promise.resolve();
+        },
+      );
+      assert.equal(observed.rejected, shouldThrow);
+      assert.equal(observed.requests.length, 0);
+      assert.equal(observed.calls.length, 1);
+      assert.ok(
+        containsPrivateValue(observed.calls[0].args, [privateCanaries.cause]),
+        "capture retains sensitive cause for inspection",
+      );
+      if (shouldThrow) assert.ok(observed.failure === upstream, "throwing callback remains observable after cleanup");
+    }
+  },
+);
