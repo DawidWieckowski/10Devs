@@ -1,7 +1,7 @@
 ---
 change_id: testing-scheduler-diagnostic-privacy
 title: Protect private invoice scheduler failure diagnostics
-status: implemented
+status: impl_reviewed
 created: 2026-12-12
 updated: 2026-12-12
 archived_at: null

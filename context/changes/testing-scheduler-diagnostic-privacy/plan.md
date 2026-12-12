@@ -239,6 +239,6 @@ No schema, data or runtime migration. Rollback removes only the scoped tests/doc
 
 #### Automated
 
-- [x] 4.1 Raw-log and unsafe-rethrow mutations each produce the intended red assertion; exact source restoration and focused green are verified after each.
-- [x] 4.2 Focused invoice/contract regressions, compiler, Astro types, lint and build pass; production and protected main bytes remain unchanged.
-- [x] 4.3 Scoped cookbook and Progress record actual outcomes, and any local commit contains only selected R6 tests and accompanying change documentation.
+- [x] 4.1 Raw-log and unsafe-rethrow mutations each produce the intended red assertion; exact source restoration and focused green are verified after each. — d0e4774
+- [x] 4.2 Focused invoice/contract regressions, compiler, Astro types, lint and build pass; production and protected main bytes remain unchanged. — d0e4774
+- [x] 4.3 Scoped cookbook and Progress record actual outcomes, and any local commit contains only selected R6 tests and accompanying change documentation. — d0e4774
