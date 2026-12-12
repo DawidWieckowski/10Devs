@@ -262,3 +262,84 @@ void test("failed scheduled work rejects visibly without private diagnostics", {
       assert.equal(observed.requests.length, 1, "one intercepted RPC attempt");
     });
 });
+
+void test(
+  "invalid scheduler configuration rejects safely before any outbound request",
+  { concurrency: false },
+  async (t) => {
+    const cases = [
+      { name: "missing URL", env: { SUPABASE_SERVICE_ROLE_KEY: privateCanaries.key } },
+      { name: "missing service key", env: { SUPABASE_URL: syntheticEnv.SUPABASE_URL } },
+      { name: "blank service key", env: { ...syntheticEnv, SUPABASE_SERVICE_ROLE_KEY: "  " } },
+      { name: "malformed private URL", env: { ...syntheticEnv, SUPABASE_URL: `invalid-${privateCanaries.customer}` } },
+      {
+        name: "private URL userinfo",
+        env: {
+          ...syntheticEnv,
+          SUPABASE_URL: `http://${privateCanaries.customer}:${privateCanaries.key}@127.0.0.1:54321`,
+        },
+      },
+    ];
+    for (const scenario of cases)
+      await t.test(scenario.name, { concurrency: false }, async (caseContext) => {
+        const observed = await observeSchedule(
+          caseContext,
+          () => {
+            throw new Error("unexpected outbound request");
+          },
+          () => runInvoiceSchedule(scheduledTime, scenario.env),
+        );
+        assertSafeFailure(observed, [scenario.env]);
+        assert.equal(observed.requests.length, 0, "configuration must be validated before an RPC attempt");
+      });
+  },
+);
+
+void test(
+  "successful schedule logs aggregates and sends its secret only to trusted RPC auth headers",
+  { concurrency: false },
+  async (t) => {
+    const observed = await observeSchedule(
+      t,
+      () => Promise.resolve(Response.json(7)),
+      () => runInvoiceSchedule(scheduledTime, syntheticEnv),
+    );
+    assert.ok(!observed.rejected, "valid schedule resolves");
+    assert.equal(observed.requests.length, 1);
+    const { target, init } = observed.requests[0];
+    assert.ok(target instanceof URL);
+    assert.equal(target.href, "http://127.0.0.1:54321/rest/v1/rpc/generate_due_invoices");
+    assert.equal(init?.method, "POST");
+    const headers = new Headers(init.headers);
+    assert.ok(headers.get("apikey") === privateCanaries.key, "trusted RPC receives its synthetic apikey");
+    assert.ok(
+      headers.get("authorization") === `Bearer ${privateCanaries.key}`,
+      "trusted RPC receives its synthetic bearer credential",
+    );
+    headers.delete("apikey");
+    headers.delete("authorization");
+    assert.ok(
+      !containsPrivateValue([target.href, init.body, [...headers]], Object.values(privateCanaries)),
+      "private values stay out of request URL, body and other headers",
+    );
+    for (const call of observed.calls)
+      assert.ok(
+        !containsPrivateValue(call.args, [...Object.values(privateCanaries), syntheticEnv]),
+        `successful console diagnostic privacy (${call.method})`,
+      );
+    assert.ok(
+      !observed.calls.some((call) => call.args[0] === "invoice_batch_failed"),
+      "successful work emits no failure diagnostic",
+    );
+    const aggregate = observed.calls.find((call) => call.args[0] === "invoice_batch")?.args[1];
+    assert.ok(
+      aggregate !== null && typeof aggregate === "object",
+      "successful work remains observable through aggregates",
+    );
+    assert.ok(
+      "billing_date" in aggregate && aggregate.billing_date === "2026-11-11",
+      "aggregate uses the independently expected Warsaw billing date",
+    );
+    assert.ok("inserted" in aggregate && aggregate.inserted === 7, "aggregate reports the successful inserted count");
+  },
+);

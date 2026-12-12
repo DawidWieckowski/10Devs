@@ -178,6 +178,8 @@ Phase 1: locked dependency setup completed with npm ci --ignore-scripts (no lock
 
 Phase 2: 13/13 scheduler tests pass, including seven real-wrapper failure cases; compiler and focused eslint pass. Existing four helper tests remain intact. Deliberate production break experiments remain scheduled for Phase 4 before final completion.
 
+Phase 3: 20/20 scheduler test nodes pass (including 7 dependency-failure and 5 zero-request configuration subtests, plus aggregate/header-only success). Compiler and focused eslint pass. The original helper assertions are preserved.
+
 ## Testing Strategy
 
 One hermetic application-boundary suite exercises real scheduler control flow and stubs only the external transport and diagnostic sinks. Common failure properties are shared; distinct boundary fixtures carry independent signal. Setup validates observer sensitivity and cleanup. Positive controls prove allowed behavior. Deliberate breaks validate both forbidden output surfaces. Existing focused tests remain intact. CI already selects the scheduler file; no pipeline edits are planned.
@@ -211,13 +213,13 @@ No schema, data or runtime migration. Rollback removes only the scoped tests/doc
 
 #### Automated
 
-- [x] 2.1 All transport, hostile response, malformed JSON and invalid-count cases pass the focused compiled scheduler suite with visible sanitized failure and no success output.
+- [x] 2.1 All transport, hostile response, malformed JSON and invalid-count cases pass the focused compiled scheduler suite with visible sanitized failure and no success output. — d88a0c4
 
 ### Phase 3: Configuration boundaries and aggregate success control
 
 #### Automated
 
-- [ ] 3.1 Configuration cases prove zero outbound calls and sanitized visible failure; aggregate success and header-only credential positive control pass.
+- [x] 3.1 Configuration cases prove zero outbound calls and sanitized visible failure; aggregate success and header-only credential positive control pass.
 
 ### Phase 4: Deliberate-break verification and local closeout
 
