@@ -180,6 +180,20 @@ Phase 2: 13/13 scheduler tests pass, including seven real-wrapper failure cases;
 
 Phase 3: 20/20 scheduler test nodes pass (including 7 dependency-failure and 5 zero-request configuration subtests, plus aggregate/header-only success). Compiler and focused eslint pass. The original helper assertions are preserved.
 
+Phase 4: both deliberately broken versions compiled successfully and exited 1 for the intended privacy assertion. Raw-log output failed `console diagnostic privacy (error)`; unsafe rethrow failed `caller-visible diagnostic privacy`. Each experiment restored exact saved source bytes in finally, verified SHA-256 `A59E661315D5F0CD7E2BF8B97D642023457B53C0A12098BC3ACB4371E641C3EE`, then compiled and passed all 20 scheduler nodes. Mutation output stayed in system temp and was not streamed or committed.
+
+Final gates: 59/59 focused invoice nodes (including scheduler and refusal guards), 20/20 contract unit tests, contract-test compiler, Astro sync/check, lint and build pass. Astro check: 94 files, 0 errors, 0 warnings, 7 existing deprecation hints. Lint: 0 errors, 6 existing source warnings. Build used synthetic public bindings and no service key. Initial sync exited successfully but warned that the default Wrangler log directory was unwritable; the explicit temp log-path sync then passed cleanly. No application request used real transport. The local-target tests invoke smoke entrypoints only to assert pre-request refusal; no actual smoke, database or provider transaction test ran.
+
+Protected scope: production diff against local main is empty, the four existing helper test bodies are unchanged, main AGENTS/canonical-guide hashes match the planning snapshot, and all 32 archive files match main byte-for-byte. The canonical guide/toolkit were only read; their dirty main files remain outside this branch and index. No framework/dependency/config/source change was needed. Review is serial and local, without independent agent/provider approval. Only this selected scenario is complete; broad R6 and rollout Phase 1 are not certified.
+
+## Scoped Local Recipe
+
+Reuse Node and locked dependencies; run `npm ci --ignore-scripts` only when dependencies are absent. Compile with `npx tsc -p tsconfig.contract-tests.json`, then run `node --test .test-build/tests/invoices/scheduler.test.js`. The file already participates in the existing invoice CI script. Four original helper tests remain; new coverage comprises observer validation, seven failure subtests, five configuration subtests and the aggregate success control (20 total runner nodes, including two parent tests).
+
+Use a fixed synthetic environment and fake fetch for the entire wrapper invocation. Capture the twelve named console sinks before invoking real wrapper/generator logic. Recursively inspect raw arguments and Error message/stack/cause, reject raw environment/upstream identities, and prove mock restoration on both callback outcomes. Never forward diagnostic arguments or let a fake fetch fall through to real transport. The only permitted key destination is fake RPC apikey/Authorization headers; zero requests are required for bad configuration.
+
+For sensitivity verification, save exact production bytes/hash outside the repository. Independently log the caught raw error and rethrow it in separate temporary experiments. Require intended privacy assertion failures, restore bytes in finally, verify the hash, then require green after each. Keep detailed mutation output in temp. Broader local checks are the Phase 4 commands; exclude persistence suites and actual smokes. Use process-local `WRANGLER_LOG_PATH` under temp and `WRANGLER_SEND_METRICS=false` for Astro commands. Keep public build bindings synthetic; do not load retained environment files. This recipe does not update the canonical cookbook or parent rollout status.
+
 ## Testing Strategy
 
 One hermetic application-boundary suite exercises real scheduler control flow and stubs only the external transport and diagnostic sinks. Common failure properties are shared; distinct boundary fixtures carry independent signal. Setup validates observer sensitivity and cleanup. Positive controls prove allowed behavior. Deliberate breaks validate both forbidden output surfaces. Existing focused tests remain intact. CI already selects the scheduler file; no pipeline edits are planned.
@@ -219,12 +233,12 @@ No schema, data or runtime migration. Rollback removes only the scoped tests/doc
 
 #### Automated
 
-- [x] 3.1 Configuration cases prove zero outbound calls and sanitized visible failure; aggregate success and header-only credential positive control pass.
+- [x] 3.1 Configuration cases prove zero outbound calls and sanitized visible failure; aggregate success and header-only credential positive control pass. — 98dcfcb
 
 ### Phase 4: Deliberate-break verification and local closeout
 
 #### Automated
 
-- [ ] 4.1 Raw-log and unsafe-rethrow mutations each produce the intended red assertion; exact source restoration and focused green are verified after each.
-- [ ] 4.2 Focused invoice/contract regressions, compiler, Astro types, lint and build pass; production and protected main bytes remain unchanged.
-- [ ] 4.3 Scoped cookbook and Progress record actual outcomes, and any local commit contains only selected R6 tests and accompanying change documentation.
+- [x] 4.1 Raw-log and unsafe-rethrow mutations each produce the intended red assertion; exact source restoration and focused green are verified after each.
+- [x] 4.2 Focused invoice/contract regressions, compiler, Astro types, lint and build pass; production and protected main bytes remain unchanged.
+- [x] 4.3 Scoped cookbook and Progress record actual outcomes, and any local commit contains only selected R6 tests and accompanying change documentation.
