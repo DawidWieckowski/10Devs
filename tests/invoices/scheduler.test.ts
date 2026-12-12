@@ -1,7 +1,12 @@
 /* eslint-disable no-console -- Tests capture console output without forwarding private fixture diagnostics. */
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
-import { generateDueInvoices, invoiceBatchLimit, warsawBillingDate } from "../../src/lib/invoices/scheduler.js";
+import {
+  generateDueInvoices,
+  invoiceBatchLimit,
+  runInvoiceSchedule,
+  warsawBillingDate,
+} from "../../src/lib/invoices/scheduler.js";
 
 void test("Warsaw billing date follows midnight across winter, summer and both DST changes", () => {
   const cases = [
@@ -200,3 +205,60 @@ void test(
     }
   },
 );
+
+const scheduledTime = Date.parse("2026-11-10T23:00:00Z");
+const syntheticEnv = {
+  SUPABASE_URL: "http://127.0.0.1:54321",
+  SUPABASE_SERVICE_ROLE_KEY: privateCanaries.key,
+};
+
+function assertSafeFailure(
+  observed: Awaited<ReturnType<typeof observeSchedule>>,
+  privateObjects: readonly unknown[] = [],
+) {
+  const forbidden = [...Object.values(privateCanaries), ...privateObjects];
+  assert.ok(observed.rejected, "failed scheduled work must reject");
+  assert.ok(observed.failure instanceof Error, "caller receives an operational Error");
+  assert.ok(!containsPrivateValue(observed.failure, forbidden), "caller-visible diagnostic privacy");
+  for (const call of observed.calls)
+    assert.ok(!containsPrivateValue(call.args, forbidden), `console diagnostic privacy (${call.method})`);
+  assert.ok(
+    observed.calls.some((call) => call.args[0] === "invoice_batch_failed"),
+    "failure remains observable",
+  );
+  assert.ok(!observed.calls.some((call) => call.args[0] === "invoice_batch"), "failed work must not claim success");
+}
+
+void test("failed scheduled work rejects visibly without private diagnostics", { concurrency: false }, async (t) => {
+  const upstream = new Error(privateCanaries.message, { cause: new Error(privateCanaries.cause) });
+  upstream.stack = privateCanaries.stack;
+  const cases: { name: string; outbound: typeof fetch }[] = [
+    { name: "transport error with private message, stack and cause", outbound: () => Promise.reject(upstream) },
+    {
+      name: "hostile non-success response",
+      outbound: () =>
+        Promise.resolve(
+          new Response(`${privateCanaries.customer} ${privateCanaries.key}`, {
+            status: 503,
+            statusText: privateCanaries.message,
+          }),
+        ),
+    },
+    {
+      name: "malformed successful JSON",
+      outbound: () => Promise.resolve(new Response(`{"customer":"${privateCanaries.customer}"`)),
+    },
+    ...[-1, 1.5, 101, privateCanaries.customer].map((count) => ({
+      name: typeof count === "string" ? "private string instead of count" : `invalid count ${count}`,
+      outbound: () => Promise.resolve(Response.json(count)),
+    })),
+  ];
+  for (const scenario of cases)
+    await t.test(scenario.name, { concurrency: false }, async (caseContext) => {
+      const observed = await observeSchedule(caseContext, scenario.outbound, () =>
+        runInvoiceSchedule(scheduledTime, syntheticEnv),
+      );
+      assertSafeFailure(observed, [syntheticEnv, upstream, upstream.cause]);
+      assert.equal(observed.requests.length, 1, "one intercepted RPC attempt");
+    });
+});

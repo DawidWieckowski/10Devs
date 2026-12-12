@@ -176,6 +176,8 @@ Manual verification: N/A; human UI, database and hosted verification would add n
 
 Phase 1: locked dependency setup completed with npm ci --ignore-scripts (no lockfile edits); Node 24.22.0 / npm 11.19.1, versus CI Node 22. Compiler, focused lint and all 5 scheduler tests pass (4 existing, 1 observer/restoration). Setup has not contacted the fake RPC target. Dependency acquisition used the registry; the no-network contract applies to application test requests. The main-checkout 10x-tdd skill was read: existing production behavior is ineligible, so all phases use 10x-implement. Orchestrator plan check passed before any test edits. The supplied no-routine-pause authorization governs phase commits and serial execution.
 
+Phase 2: 13/13 scheduler tests pass, including seven real-wrapper failure cases; compiler and focused eslint pass. Existing four helper tests remain intact. Deliberate production break experiments remain scheduled for Phase 4 before final completion.
+
 ## Testing Strategy
 
 One hermetic application-boundary suite exercises real scheduler control flow and stubs only the external transport and diagnostic sinks. Common failure properties are shared; distinct boundary fixtures carry independent signal. Setup validates observer sensitivity and cleanup. Positive controls prove allowed behavior. Deliberate breaks validate both forbidden output surfaces. Existing focused tests remain intact. CI already selects the scheduler file; no pipeline edits are planned.
@@ -202,14 +204,14 @@ No schema, data or runtime migration. Rollback removes only the scoped tests/doc
 
 #### Automated
 
-- [x] 1.1 Existing scheduler baseline compiles and passes using the installed locked dependencies.
-- [x] 1.2 Observer sensitivity and both restoration exit paths pass without real network or forwarded diagnostic output.
+- [x] 1.1 Existing scheduler baseline compiles and passes using the installed locked dependencies. — 8db7d6f
+- [x] 1.2 Observer sensitivity and both restoration exit paths pass without real network or forwarded diagnostic output. — 8db7d6f
 
 ### Phase 2: Failure diagnostic privacy and visible rejection
 
 #### Automated
 
-- [ ] 2.1 All transport, hostile response, malformed JSON and invalid-count cases pass the focused compiled scheduler suite with visible sanitized failure and no success output.
+- [x] 2.1 All transport, hostile response, malformed JSON and invalid-count cases pass the focused compiled scheduler suite with visible sanitized failure and no success output.
 
 ### Phase 3: Configuration boundaries and aggregate success control
 
