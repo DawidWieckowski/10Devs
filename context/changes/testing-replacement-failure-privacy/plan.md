@@ -2,7 +2,7 @@
 
 ## Overview
 
-Propose one small R6 protection for failed cancellation/replacement commands: private dependency diagnostics must not escape through returned failure forms, unexpected caller errors or console output. Research is complete; production already sanitizes the inspected path. This task saves a plan only. No tests, setup commands, mutations or implementation run now.
+Protect one selected R6 scenario for failed cancellation/replacement commands: private dependency diagnostics must not escape through returned failure forms, unexpected caller errors or console output. The human authorized implementation after the saved research/planning gate. All three phases are now implemented and locally verified; production remains unchanged, and main integration and guide edits remain unauthorized.
 
 ## Current State Analysis
 
@@ -14,7 +14,7 @@ Research compared actual R5 provisioning, spoofing, forged-field, direct-write a
 
 ## Desired End State
 
-Real HTTP helper, repository and SDK tests demonstrate generic visible failure without private diagnostic escape for a hostile RPC error response and transport rejection. A success control proves the same composition can issue the intended command and return a safe successor redirect. Deliberate regressions are detected, exact production bytes restored, and focused compatibility checks pass. These are future criteria, all pending.
+Real HTTP helper, repository and SDK tests demonstrate generic visible failure without private diagnostic escape for a hostile RPC error response and transport rejection. A success control proves the same composition can issue the intended command and return a safe successor redirect. Deliberate regressions are detected, exact production bytes restored, and focused compatibility checks pass. Executed results and completion state are recorded below.
 
 ### Key Discoveries:
 
@@ -25,13 +25,13 @@ Real HTTP helper, repository and SDK tests demonstrate generic visible failure w
 
 ## What We're NOT Doing
 
-No implementation or test execution in this planning task. No new framework/dependency, production behavior change, actual RPC/network/authentication, DB, Docker, browser/e2e, Astro route rendering or hosted telemetry proof. No persisted no-change/rollback claim follows from a fake response. No duplicate S-08 smoke, ownership restriction, scheduler rewrite, broad R5/R6 closure, later-rollout advancement, guide edit, commit, push, PR, deployment or archive. If future execution finds a genuine production defect, report it and the smallest proposed fix before changing behavior.
+No new framework/dependency, permanent production behavior change, actual RPC/network/authentication, DB, Docker, browser/e2e, Astro route rendering or hosted telemetry proof. No persisted no-change/rollback claim follows from a fake response. No duplicate S-08 smoke, ownership restriction, scheduler rewrite, broad R5/R6 closure, later-rollout advancement, guide edit, main integration, push, PR, deployment or archive. Only scoped local test/documentation commits are authorized. If later work finds a genuine production defect, report it and the smallest proposed fix before changing behavior.
 
 ## Implementation Approach
 
-Future execution appends a tight test group to `tests/invoices/http.test.ts`, leaving existing assertions intact. Invoke real `submitInvoiceReplacement` with a callback into real `cancelAndReplaceInvoice` and a real installed Supabase client. Mock outbound fetch and console sinks only, not the helper, repository or RPC method. Use fixed synthetic IDs, a loopback URL, public-key fixture and private bearer/diagnostic canaries. Use a per-client fake fetch with no default-transport fallback and a global network-denial guard as a backstop.
+Implementation appends a tight test group to `tests/invoices/http.test.ts`, leaving existing assertions intact. Invoke real `submitInvoiceReplacement` with a callback into real `cancelAndReplaceInvoice` and a real installed Supabase client. Mock outbound fetch and console sinks only, not the helper, repository or RPC method. Use fixed synthetic IDs, a loopback URL, public-key fixture and private bearer/diagnostic canaries. Use a per-client fake fetch with no default-transport fallback and a global network-denial guard as a backstop.
 
-All material product choices are resolved by the accepted Phase 1 requirements and research; the user delegated the smallest plan without routine interview pauses. Complexity is medium due to SDK/error observation, with no remaining substantive question. Explicit research/plan-only scope overrides skill handoffs into execution and any automatic guide reconciliation. A future implementation authorization is still required.
+All material product choices were resolved by the accepted Phase 1 requirements and research. The saved plan originally stopped at the research/planning gate; the human later approved all three phases and local commits without routine pauses. Implementation and review are serial. Automatic guide reconciliation and main integration remain outside authorization.
 
 ## Critical Implementation Details
 
@@ -175,11 +175,11 @@ No production change or application network activity. Sequential in-memory cases
 
 ## Migration Notes
 
-No schema, data or runtime migration. This planning task changes documentation only. Future verification mutations must be restored immediately from saved bytes, including on failure. Existing shared employee access remains allowed.
+No schema, data or runtime migration. Permanent changes are tests and accompanying change documentation only. Verification mutations were restored immediately from saved bytes; any future experiments must do the same, including on failure. Existing shared employee access remains allowed.
 
 ## Proposed Ledger Delta — Not Applied
 
-After actual implementation/verification and separate guide-write authorization, append a selected-scenario entry under the current Phase 1 ledger and §6.1 recipe: link this change; name the real helper/repository/SDK failure composition and synthetic outputs inspected; record measured tests, intended mutation failures and limits. Retain the scheduler entry, partial Phase 1 status, risk priorities and untouched later phases. Use wording such as "selected cancellation/replacement failure-form and diagnostic boundary verified locally" rather than "R6 complete". No verification result exists for this proposal yet.
+After separate guide-write authorization, append a selected-scenario entry under the current Phase 1 ledger and §6.1 recipe: link this change; name the real helper/repository/SDK failure composition and synthetic outputs inspected; record measured tests, intended mutation failures and limits. Retain the scheduler entry, partial Phase 1 status, risk priorities and untouched later phases. Use wording such as "selected cancellation/replacement failure-form and diagnostic boundary verified locally" rather than "R6 complete". This ledger delta has not been applied; scoped execution evidence is recorded above.
 
 ## References
 
@@ -208,6 +208,6 @@ After actual implementation/verification and separate guide-write authorization,
 
 #### Automated
 
-- [x] 3.1 Raw-error logging and false-success experiments each fail their intended assertion, then exact restored source compiles and passes.
-- [x] 3.2 Focused HTTP/invoice/contract regressions, Astro types, lint and build pass with actual results recorded and no production diff.
-- [x] 3.3 Change-local recipe records the measured protection, restoration and limits; any ledger delta remains proposed until separately authorized.
+- [x] 3.1 Raw-error logging and false-success experiments each fail their intended assertion, then exact restored source compiles and passes. — dedde1f
+- [x] 3.2 Focused HTTP/invoice/contract regressions, Astro types, lint and build pass with actual results recorded and no production diff. — dedde1f
+- [x] 3.3 Change-local recipe records the measured protection, restoration and limits; any ledger delta remains proposed until separately authorized. — dedde1f

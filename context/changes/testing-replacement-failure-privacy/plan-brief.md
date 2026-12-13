@@ -25,13 +25,13 @@ Hostile upstream HTTP errors and transport Error/cause diagnostics produce a gen
 | Oracle         | Canonical R6 audiences and S-07 safe-failure contract                    | Independent of current implementation literals                                                                    | Research |
 | Cases          | Two upstream failure shapes and one success control                      | Distinct diagnostic boundaries with an allowed-behavior check                                                     | Plan     |
 | Scope          | Returned form/console; not Astro HTML, real authority or persisted state | Keeps claims aligned with observable evidence                                                                     | Research |
-| Workflow       | Save research/plan only; ledger delta proposed                           | Current authorization excludes execution and guide edits                                                          | User     |
+| Workflow       | Implementation approved; guide delta remains proposed                    | Human authorization permits scoped local tests/commits, while main integration and guide edits remain excluded    | User     |
 
 ## Scope
 
 **In scope:** future setup/observer safety, hostile RPC error, rejected transport Error/cause, safe failure state, allowed success/authentication, sensitivity and focused gates.
 
-**Out of scope:** R5/S-08 duplicates, per-user ownership restrictions, scheduler changes, real network/auth/DB, browser/e2e, new dependency/seam, runtime/production changes and broad rollout completion. No implementation, installs, tests, commits, publication, guide edits or archives in this task.
+**Out of scope:** R5/S-08 duplicates, per-user ownership restrictions, scheduler changes, real network/auth/DB, browser/e2e, new dependency/seam, runtime/production changes and broad rollout completion. No dependency installs, main integration, publication, guide edits or archives. Scoped local test/documentation commits were authorized.
 
 ## Architecture / Approach
 
@@ -45,13 +45,13 @@ Append a small test group to existing `tests/invoices/http.test.ts`. Use real `s
 | 2. Real failure composition and permitted success control | Two failure cases and success control through actual application/SDK layers         | Private diagnostics escape or failure masquerades as success |
 | 3. Failure sensitivity, focused gates and scoped recipe   | Intended red/restore/green proposals, regressions/types/lint/build and local recipe | False confidence or unreverted mutation                      |
 
-**Prerequisites:** future implementation authorization, compatible existing Node/dependencies and installed SDK interfaces confirmed during setup. No external service is required.
+**Prerequisites met:** human implementation authorization, existing Node/dependencies and SDK interfaces confirmed during setup. No external service was required.
 
-**Estimated effort:** one focused future implementation session if setup matches inspected interfaces.
+**Execution:** completed in one focused local implementation session after authorization.
 
 ## Open Risks & Assumptions
 
-- No domain decision remains unresolved. Runtime setup and test behavior are statically grounded but unexecuted.
+- No domain decision remains unresolved. Local setup and tests passed under Node 24.22.0; CI Node 22 remains untested.
 - A repository rethrow can remain safe because the HTTP layer catches it; sensitivity must target an actual escaped diagnostic or false-success output.
 - Final rendered responses, real authentication, persistence and hosted telemetry remain outside this proof. A guide update requires later authorization and actual evidence.
 
@@ -59,7 +59,7 @@ Append a small test group to existing `tests/invoices/http.test.ts`. Use real `s
 
 - Both upstream failures yield visible, refreshable 503 forms without private outputs.
 - Success preserves the intended command and safe successor navigation.
-- Meaningful mutants fail; exact restored source and focused/static/build gates pass during future execution.
+- Meaningful mutants fail; exact restored source and focused/static/build gates pass.
 
 ## References
 
