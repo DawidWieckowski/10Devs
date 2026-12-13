@@ -13,6 +13,8 @@ last_updated_by: Codex worker 10devs-3
 
 # Research: Remaining Phase 1 evidence and test-selection readiness
 
+**Current disposition:** The authorized closure follow-up below supersedes the original planning-only recommendation. A supported built-route seam was established, synthetic private provider text was demonstrated in sign-in Location, and a minimal safe-message fix plus fresh Phase 1 evidence were implemented and verified. Earlier sections are retained as the original bounded comparison, not the current execution status. See the final follow-up section and plan execution evidence.
+
 ## Research Question
 
 After the selected scheduler and replacement-failure privacy protections, identify one materially uncovered, high-value non-e2e Phase 1 R5/R6 scenario if evidence supports it. Otherwise recommend coverage reconciliation or focused research rather than inventing tests. Preserve history-immutability priorities and intentional shared employee access; do not expand into later history/concurrency phases or equivalent provider-error permutations.

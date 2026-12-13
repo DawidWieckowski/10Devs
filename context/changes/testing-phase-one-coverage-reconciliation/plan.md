@@ -112,6 +112,28 @@ Serial author review is not independent approval; no browser/remote CI claim.
 
 Use synthetic process-only build bindings. Run npx astro sync, npx tsc -p tsconfig.contract-tests.json, npm run build, then node --test tests/auth/signin.test.mjs. Run employee unit, contract unit and focused compiled invoice tests separately. Database gates require owned labelled disposable loopback project; never retained targets. Mutation output stays in temp; exact bytes/hash restore in finally.
 
+## Execution evidence — 2026-12-13
+
+Infrastructure preceded behavior changes. Main/worker started at d255e66; 123 protected main files (toolkit, AGENTS, guide and 32 archive files), porcelain status and full index entries/raw index were captured in system temp. The additional untracked configure-hook skill was included. No framework/dependency/production seam was added.
+
+The real built route initially failed the intended `Failure Location must exclude private canaries` assertion after successful build/compiler. Success, missing config and failing-callback cleanup passed. Prior sandbox traversal and missing-Origin setup failures were excluded as behavioral evidence. The minimal fix replaces provider text with a fixed public message; no other production behavior changes. Final auth suite: 5 nodes, comprising three behavioral children, their parent and one throwing-callback cleanup test (four leaves). Source SHA256 after exact restoration: 3EBC598BC837B347158183FF5E848417C2BC8AFD298A893C362EB9B85D5E26E9.
+
+Separate raw-forwarding and false-success mutants each compiled and built with exit 0, failed only the intended hostile-provider child (plus parent) with exit1, then restored exact source bytes/hash in finally. Auth returned 5/5 after each restored build. Expected assertions were respectively `Failure Location must exclude private canaries` and `Failure must not become successful navigation`. Mutant output remained in temp. Subsequent test-only improvements import Buffer explicitly and check success tokens against public body as well as Location/logs; they do not weaken either mutant assertion.
+
+Fresh existing gates: employee unit7/7, focused invoice64/64 (including HTTP19 and scheduler20), contract unit20/20; selected contract persistence5/5 and invoice persistence6/6; S08 built smoke6/6 checks. Database tests used a new empty volume/network and four containers named for employee-phase1-10devs3, all labelled with this session. Gateway bound only to assigned loopback port. Current migrations applied to the new database only; SMTP pointed to unreachable loopback, confirmed fixtures used, no real emails. Initial Windows port refusal and disposable role-password setup were infrastructure issues resolved before successful gates. The first invoice selection omitted the existing config override and its identity guard refused SQL against the default container; supplying INVOICE_TEST_SUPABASE_CONFIG with the owned project ID yielded 6/6. No production/test guard was bypassed or changed.
+
+Exact persistence recipe: set explicit owned local credentials and INVOICE_TEST_SUPABASE_CONFIG pointing to a temp config containing the disposable project_id. Run `node --test --test-name-pattern 'saves exact values|database independently rejects|anonymous requests|ordinary employees|validation rejects' tests/contracts/persistence.test.mjs` and `node --test --test-name-pattern 'invoice writes and anonymous|invoice mutation RPCs independently|approval records authenticated|approval validates inputs|approval metadata constraints|replacement rejects anonymous' tests/invoices/persistence.test.mjs`. Run S08 with EMPLOYEE_TEST_PROJECT, EMPLOYEE_TEST_DISPOSABLE=1 and AO_SESSION_ID; its label, empty-database and loopback checks remain intact. Run S08 before persistence fixtures. Do not copy credentials into documentation.
+
+Astro sync, contract compiler and build passed. Astro check:95 files,0 errors,0 warnings,7 existing hints. Lint initially found new Buffer-global errors, corrected with explicit node:buffer import; final result recorded in closeout. Node24.22.0 used. A cached Linux node22 image is not the host runtime for Windows-native dependencies; no host Node22 readily available, no installation or CI claim.
+
+Review and integrated verification are recorded in the existing phase-one-coverage-reconciliation.md session artifact. Serial author review is not independent approval. Phase1 means the explicit grounded R5/R6 map, not universal provider/telemetry proof; Phase2 snapshots/rollback, Phase3 overlap/response-loss and Phase4 CI enforcement remain untouched.
+
+Final worker lint passed with zero errors and six existing warnings. The final strengthened auth revision passed5/5 under local execution access; sandbox path failures are excluded from behavior evidence.
+
+## Integrated closeout
+
+Implementation commit 2e00d54 contains the scoped tests/fix and phases 1–3 evidence; local main fast-forwarded from d255e66 without conflict or history rewrite. All integrated gates passed: auth 5/5, employee 7/7, invoice 64/64 (HTTP 19/19 and scheduler 20/20), contract 20/20, selected contract persistence 5/5, invoice persistence 6/6, S08 smoke 6/6 checks; compiler/Astro sync/check/lint/build exit 0. Astro 95 files with seven existing hints; lint six existing warnings. All four owned disposable containers stopped. Unrelated main index/status and 122 protected files excluding the intended canonical guide delta match; all 12 prior change/test/artifact protections and .dev.vars hash match. Only signin.ts changes under production source. Full serial review covered phases 1, 2, 3 and 4 and approved the grounded scope without independent approval. Existing artifact phase-one-coverage-reconciliation.md records full findings and final commit identities. Canonical Phase 1 is reconciled complete; later phases/priorities unchanged. No publishing/archive.
+
 ## Progress
 
 ### Phase 1: Infrastructure, fixtures and closure map
@@ -131,23 +153,5 @@ Use synthetic process-only build bindings. Run npx astro sync, npx tsc -p tsconf
 
 ### Phase 4: Full review, local integration and ledger reconciliation
 
-- [ ] 4.1 Review/preservation/integration parity verified.
-- [ ] 4.2 Commits/counts/ledger/state/resources reported.
-
-## Execution evidence — 2026-12-13
-
-Infrastructure preceded behavior changes. Main/worker started at d255e66; 123 protected main files (toolkit, AGENTS, guide and 32 archive files), porcelain status and full index entries/raw index were captured in system temp. The additional untracked configure-hook skill was included. No framework/dependency/production seam was added.
-
-The real built route initially failed the intended `Failure Location must exclude private canaries` assertion after successful build/compiler. Success, missing config and failing-callback cleanup passed. Prior sandbox traversal and missing-Origin setup failures were excluded as behavioral evidence. The minimal fix replaces provider text with a fixed public message; no other production behavior changes. Final auth suite: 5 nodes, comprising three behavioral children, their parent and one throwing-callback cleanup test (four leaves). Source SHA256 after exact restoration: 3EBC598BC837B347158183FF5E848417C2BC8AFD298A893C362EB9B85D5E26E9.
-
-Separate raw-forwarding and false-success mutants each compiled and built with exit0, failed only the intended hostile-provider child (plus parent) with exit1, then restored exact source bytes/hash in finally. Auth returned 5/5 after each restored build. Expected assertions were respectively `Failure Location must exclude private canaries` and `Failure must not become successful navigation`. Mutant output remained in temp. Subsequent test-only improvements import Buffer explicitly and check success tokens against public body as well as Location/logs; they do not weaken either mutant assertion.
-
-Fresh existing gates: employee unit7/7, focused invoice64/64 (including HTTP19 and scheduler20), contract unit20/20; selected contract persistence5/5 and invoice persistence6/6; S08 built smoke6/6 checks. Database tests used a new empty volume/network and four containers named for employee-phase1-10devs3, all labelled with this session. Gateway bound only to assigned loopback port. Current migrations applied to the new database only; SMTP pointed to unreachable loopback, confirmed fixtures used, no real emails. Initial Windows port refusal and disposable role-password setup were infrastructure issues resolved before successful gates. The first invoice selection omitted the existing config override and its identity guard refused SQL against the default container; supplying INVOICE_TEST_SUPABASE_CONFIG with the owned project ID yielded 6/6. No production/test guard was bypassed or changed.
-
-Exact persistence recipe: set explicit owned local credentials and INVOICE_TEST_SUPABASE_CONFIG pointing to a temp config containing the disposable project_id. Run `node --test --test-name-pattern 'saves exact values|database independently rejects|anonymous requests|ordinary employees|validation rejects' tests/contracts/persistence.test.mjs` and `node --test --test-name-pattern 'invoice writes and anonymous|invoice mutation RPCs independently|approval records authenticated|approval validates inputs|approval metadata constraints|replacement rejects anonymous' tests/invoices/persistence.test.mjs`. Run S08 with EMPLOYEE_TEST_PROJECT, EMPLOYEE_TEST_DISPOSABLE=1 and AO_SESSION_ID; its label, empty-database and loopback checks remain intact. Run S08 before persistence fixtures. Do not copy credentials into documentation.
-
-Astro sync, contract compiler and build passed. Astro check:95 files,0 errors,0 warnings,7 existing hints. Lint initially found new Buffer-global errors, corrected with explicit node:buffer import; final result recorded in closeout. Node24.22.0 used. A cached Linux node22 image is not the host runtime for Windows-native dependencies; no host Node22 readily available, no installation or CI claim.
-
-Review and integrated verification are recorded in the existing phase-one-coverage-reconciliation.md session artifact. Serial author review is not independent approval. Phase1 means the explicit grounded R5/R6 map, not universal provider/telemetry proof; Phase2 snapshots/rollback, Phase3 overlap/response-loss and Phase4 CI enforcement remain untouched.
-
-Final worker lint passed with zero errors and six existing warnings. The final strengthened auth revision passed5/5 under local execution access; sandbox path failures are excluded from behavior evidence.
+- [x] 4.1 Review/preservation/integration parity verified.
+- [x] 4.2 Commits/counts/ledger/state/resources reported.

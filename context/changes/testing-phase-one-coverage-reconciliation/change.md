@@ -1,13 +1,17 @@
 ---
 change_id: testing-phase-one-coverage-reconciliation
 title: Reconcile remaining Phase 1 protection evidence
-status: implementing
+status: impl_reviewed
 created: 2026-12-13
 updated: 2026-12-13
 archived_at: null
 ---
 
-## Notes
+## Current state
+
+Implemented and locally integrated with full serial author review; no independent approval. The later authorized follow-up supersedes the historical planning-only notes below. Phase 1 closure uses explicit current evidence, while later rollout phases remain open.
+
+## Original planning notes (superseded authorization)
 
 Research and plan only after scheduler and replacement-failure privacy were integrated to local main d255e66. Compare remaining Phase 1 R5/R6 obligations against substantive assertions. Do not select another equivalent provider-error permutation or invent a test to keep the chain moving. Intentional shared employee access remains allowed.
 
