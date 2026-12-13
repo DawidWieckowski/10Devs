@@ -88,7 +88,7 @@ Limits: Chromium desktop only; local Windows Node 24.22.0 rather than CI Node 22
 
 The human subsequently authorized review and selective local integration, including only a browser-scenario ledger addendum in the canonical test plan. Native review requires an open PR; publication is prohibited. Review therefore used the explicitly approved serial route and provides no independent, native or provider approval.
 
-Review classified all 55 original commit paths. All installer assets and AGENTS changes are excluded from integration: main already has 25 byte-identical lesson files, differing manifest timestamps, an AGENTS block with additional human text, and untracked rule copies. A blanket merge would collide with protected dirt. The original implementation and review-fix commits remain on their worker branch; the selective integration commit records their provenance. Only scoped setup/tests/package changes, supporting E2E docs and the browser ledger are integrated. The CLI uses its documented `--help` fallback rather than committing another toolkit tree.
+Review classified all 55 original commit paths. All installer assets and AGENTS changes are excluded from integration: main already has 24 byte-identical lesson files, differing manifest timestamps, an AGENTS block with additional human text, and untracked rule copies. A blanket merge would collide with protected dirt. The original implementation and review-fix commits remain on their worker branch; the selective integration commit records their provenance. Only scoped setup/tests/package changes, supporting E2E docs and the browser ledger are integrated. The CLI uses its documented `--help` fallback rather than committing another toolkit tree.
 
 Material review findings and fixes:
 
