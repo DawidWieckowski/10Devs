@@ -172,10 +172,10 @@ Checked items below record authorized execution, not the earlier research-only r
 
 #### Automated
 
-- [x] 3.1 Both valid SQL mutants fail intended assertions; exact definitions/source hashes restore and focused cases return green.
-- [x] 3.2 Full persistence/regression, built replacement smoke and static/build gates pass; clean target supports a second focused run.
-- [x] 3.3 Cookbook and scoped Phase 2 ledger proposal reconcile actual evidence without changing Phase 3/4 or earlier records.
+- [x] 3.1 Both valid SQL mutants fail intended assertions; exact definitions/source hashes restore and focused cases return green. — cca9c33
+- [x] 3.2 Full persistence/regression, built replacement smoke and static/build gates pass; clean target supports a second focused run. — cca9c33
+- [x] 3.3 Cookbook and scoped Phase 2 ledger proposal reconcile actual evidence without changing Phase 3/4 or earlier records. — cca9c33
 
 #### Manual
 
-- [x] 3.4 Review bounded closure and remaining limits; all owned fixtures/probes/services are cleaned.
+- [x] 3.4 Review bounded closure and remaining limits; all owned fixtures/probes/services are cleaned. — cca9c33
