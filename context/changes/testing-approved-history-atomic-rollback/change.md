@@ -1,7 +1,7 @@
 ---
 change_id: testing-approved-history-atomic-rollback
 title: Prove approved invoice history and atomic replacement rollback
-status: implementing
+status: impl_reviewed
 created: 2026-12-13
 updated: 2026-12-13
 archived_at: null

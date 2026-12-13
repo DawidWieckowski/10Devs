@@ -33,14 +33,14 @@ Change one existing test file, preserve its established cases, and reuse reviewe
 
 Author C (creation), A (manual approved snapshot) and B (amended current contract) before invoking writes. Use valid synthetic values, exact decimal strings and distinct employee A/B identities. A explicitly covers the nine manually editable fields; its cycle comes from C because direct correction cannot change cycle. B changes mutable snapshot values, including annual versus monthly cycle and optional values becoming null; currency remains PLN. Do not invent a currency or direct-cycle edit to manufacture differences.
 
-| Component | Approved A | Amended B / expected rule |
-| --- | --- | --- |
-| Customer/address/category/subject/policy | Explicit distinguishable approved literals | Different explicit current-contract literals |
-| Email/phone/tax ID | Valid synthetic non-null literals | Null, to catch omitted/null-copy errors |
-| Amount | Exact `0.01` | Exact `45.67`; C uses a third distinct amount |
-| Cycle/currency | C's monthly / PLN | Annual / PLN; shared currency is an invariant, not a differentiator |
-| Identity and period | Captured created invoice ID, contract, due date, creation time | Amendment preserves invoice identity; successor gets a new ID with the original contract/due date and predecessor link |
-| Attribution | Approve as employee A, capture validated server approval time | Cancel as employee B; original approval actor/time stay exact, successor approval/cancellation metadata start null |
+| Component                                | Approved A                                                     | Amended B / expected rule                                                                                              |
+| ---------------------------------------- | -------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Customer/address/category/subject/policy | Explicit distinguishable approved literals                     | Different explicit current-contract literals                                                                           |
+| Email/phone/tax ID                       | Valid synthetic non-null literals                              | Null, to catch omitted/null-copy errors                                                                                |
+| Amount                                   | Exact `0.01`                                                   | Exact `45.67`; C uses a third distinct amount                                                                          |
+| Cycle/currency                           | C's monthly / PLN                                              | Annual / PLN; shared currency is an invariant, not a differentiator                                                    |
+| Identity and period                      | Captured created invoice ID, contract, due date, creation time | Amendment preserves invoice identity; successor gets a new ID with the original contract/due date and predecessor link |
+| Attribution                              | Approve as employee A, capture validated server approval time  | Cancel as employee B; original approval actor/time stay exact, successor approval/cancellation metadata start null     |
 
 Use the existing historical fixture dates and a known sibling due period, not a new scheduling policy. Assert the fixture's exact own due-date set; do not infer a global dispatcher count when other suite fixtures exist. Timeline: create C → manually correct to A → approve A → amend current contract to B → verify approved A and capture baseline → cancel/replace as B. Invoice and contract revisions are separate; an amendment does not advance the invoice revision.
 
@@ -150,32 +150,32 @@ Checked items below record authorized execution, not the earlier research-only r
 
 #### Automated
 
-- [x] 1.1 Owned disposable target, full migrations, explicit environment/config binding and API/DB actor identity verified; root runtime preserved.
-- [x] 1.2 Existing selected persistence baselines and observer/witness feasibility controls pass with asserted cleanup.
+- [x] 1.1 Owned disposable target, full migrations, explicit environment/config binding and API/DB actor identity verified; root runtime preserved. — cee5098
+- [x] 1.2 Existing selected persistence baselines and observer/witness feasibility controls pass with asserted cleanup. — cee5098
 
 #### Manual
 
-- [x] 1.3 Review fixture matrix and target ownership evidence before test changes.
+- [x] 1.3 Review fixture matrix and target ownership evidence before test changes. — cee5098
 
 ### Phase 2: Strengthen the two existing persistence cases
 
 #### Automated
 
-- [x] 2.1 Strengthened approved-snapshot-after-amendment case passes its independent business and related-state assertions.
-- [x] 2.2 Strengthened insertion-failure case proves post-update witness, exact business-state rollback, no successor and clean teardown.
+- [x] 2.1 Strengthened approved-snapshot-after-amendment case passes its independent business and related-state assertions. — 3615f65
+- [x] 2.2 Strengthened insertion-failure case proves post-update witness, exact business-state rollback, no successor and clean teardown. — 3615f65
 
 #### Manual
 
-- [x] 2.3 Review assertion paths and failure provenance; no prevalidation or teardown-masked proof accepted.
+- [x] 2.3 Review assertion paths and failure provenance; no prevalidation or teardown-masked proof accepted. — 3615f65
 
 ### Phase 3: Sensitivity, regression gates and bounded closure proposal
 
 #### Automated
 
-- [ ] 3.1 Both valid SQL mutants fail intended assertions; exact definitions/source hashes restore and focused cases return green.
-- [ ] 3.2 Full persistence/regression, built replacement smoke and static/build gates pass; clean target supports a second focused run.
-- [ ] 3.3 Cookbook and scoped Phase 2 ledger proposal reconcile actual evidence without changing Phase 3/4 or earlier records.
+- [x] 3.1 Both valid SQL mutants fail intended assertions; exact definitions/source hashes restore and focused cases return green.
+- [x] 3.2 Full persistence/regression, built replacement smoke and static/build gates pass; clean target supports a second focused run.
+- [x] 3.3 Cookbook and scoped Phase 2 ledger proposal reconcile actual evidence without changing Phase 3/4 or earlier records.
 
 #### Manual
 
-- [ ] 3.4 Review bounded closure and remaining limits; all owned fixtures/probes/services are cleaned.
+- [x] 3.4 Review bounded closure and remaining limits; all owned fixtures/probes/services are cleaned.

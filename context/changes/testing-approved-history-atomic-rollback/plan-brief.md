@@ -16,14 +16,14 @@ The same two tests distinguish creation C, approved A and amended B, prove A is 
 
 ## Key Decisions Made
 
-| Decision | Choice and reason | Source |
-| --- | --- | --- |
-| Copy authority | Approved saved invoice A; current B belongs to deliberate regeneration | Human S-07/S-05 decisions |
-| Layer | Real persistence/RPC tests; no new browser or transaction mock | Canonical guide and research |
-| Reuse | Extend cases at persistence :1091 and :1208, preserve related regressions | Research |
-| Oracle | Literal A/B before writes plus direct raw full-state observations | R1/R4 risk guidance |
+| Decision         | Choice and reason                                                                                                     | Source                                     |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Copy authority   | Approved saved invoice A; current B belongs to deliberate regeneration                                                | Human S-07/S-05 decisions                  |
+| Layer            | Real persistence/RPC tests; no new browser or transaction mock                                                        | Canonical guide and research               |
+| Reuse            | Extend cases at persistence :1091 and :1208, preserve related regressions                                             | Research                                   |
+| Oracle           | Literal A/B before writes plus direct raw full-state observations                                                     | R1/R4 risk guidance                        |
 | Fault provenance | Targeted successor insert trigger after checking earlier cancellation; rollback-surviving witness requires validation | Existing seam plus proposed execution gate |
-| Infrastructure | Fresh labelled owned backend, correct temp project config, real local Auth and asserted cleanup | Existing reviewed helper; research |
+| Infrastructure   | Fresh labelled owned backend, correct temp project config, real local Auth and asserted cleanup                       | Existing reviewed helper; research         |
 
 ## Scope
 
@@ -31,11 +31,11 @@ In scope later: one persistence test file, narrow local helpers, owned fixtures/
 
 ## Phases at a Glance
 
-| Phase | Deliverable | Main gate |
-| --- | --- | --- |
-| 1. Setup/reuse | Owned fresh migrations/API/DB identity and existing baseline cases; observer/witness feasibility | Wrong target or unproved witness stops execution |
-| 2. Strengthen | Independent amended-copy oracle and complete witnessed rollback in the two existing cases | No duplicate rollback test or derived expected snapshot |
-| 3. Sensitivity/closure | Valid mutants red, exact restore green, full gates, clean residue and bounded ledger proposal | No false closure from prevalidation or cleanup masking |
+| Phase                  | Deliverable                                                                                      | Main gate                                               |
+| ---------------------- | ------------------------------------------------------------------------------------------------ | ------------------------------------------------------- |
+| 1. Setup/reuse         | Owned fresh migrations/API/DB identity and existing baseline cases; observer/witness feasibility | Wrong target or unproved witness stops execution        |
+| 2. Strengthen          | Independent amended-copy oracle and complete witnessed rollback in the two existing cases        | No duplicate rollback test or derived expected snapshot |
+| 3. Sensitivity/closure | Valid mutants red, exact restore green, full gates, clean residue and bounded ledger proposal    | No false closure from prevalidation or cleanup masking  |
 
 ## Open Risks & Assumptions
 
@@ -48,3 +48,7 @@ Sequence rollback semantics and helper privileges must be validated on the actua
 - Valid meaningful mutants are caught, restored exactly and followed by green/cleanup evidence; Phase 3/4 remain separate.
 
 The plan is ready for separately authorized implementation, not permission to start it. Canonical Phase 2 remains unchanged and pending. Serial plan review provides no independent/native/provider approval.
+
+## Authorized execution outcome
+
+The human subsequently authorized local implementation. All ten plan criteria now have evidence: both existing cases are strengthened, both valid SQL mutants are detected and restored exactly with fresh green reruns, full regression/static/build/smoke gates pass, and the final owned target has zero residue and is removed. See [execution.md](execution.md) and [full serial implementation review](reviews/impl-review.md). The earlier planning-only statements above describe that earlier stage. Canonical guide changes, integration and publication remain unauthorized; no independent approval is claimed.
