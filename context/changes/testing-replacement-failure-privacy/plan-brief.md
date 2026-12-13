@@ -2,7 +2,7 @@
 
 > Full plan: [plan.md](plan.md)
 > Research: [research.md](research.md)
-> State: proposed; no implementation or verification executed
+> Current state: implemented and locally verified after explicit human authorization; the original planning scope below is historical
 
 ## What & Why
 
@@ -18,14 +18,14 @@ Hostile upstream HTTP errors and transport Error/cause diagnostics produce a gen
 
 ## Key Decisions Made
 
-| Decision | Choice | Why | Source |
-| --- | --- | --- | --- |
-| Selected gap | R6 cancellation/replacement RPC failure output | Adds protection on the sensitive approved-invoice operation without repeating existing history/provisioning tests | Research |
-| Cheapest layer | Real HTTP helper + repository + installed SDK; fake fetch | Exercises missing translation without DB/browser cost | Research |
-| Oracle | Canonical R6 audiences and S-07 safe-failure contract | Independent of current implementation literals | Research |
-| Cases | Two upstream failure shapes and one success control | Distinct diagnostic boundaries with an allowed-behavior check | Plan |
-| Scope | Returned form/console; not Astro HTML, real authority or persisted state | Keeps claims aligned with observable evidence | Research |
-| Workflow | Save research/plan only; ledger delta proposed | Current authorization excludes execution and guide edits | User |
+| Decision       | Choice                                                                   | Why                                                                                                               | Source   |
+| -------------- | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- | -------- |
+| Selected gap   | R6 cancellation/replacement RPC failure output                           | Adds protection on the sensitive approved-invoice operation without repeating existing history/provisioning tests | Research |
+| Cheapest layer | Real HTTP helper + repository + installed SDK; fake fetch                | Exercises missing translation without DB/browser cost                                                             | Research |
+| Oracle         | Canonical R6 audiences and S-07 safe-failure contract                    | Independent of current implementation literals                                                                    | Research |
+| Cases          | Two upstream failure shapes and one success control                      | Distinct diagnostic boundaries with an allowed-behavior check                                                     | Plan     |
+| Scope          | Returned form/console; not Astro HTML, real authority or persisted state | Keeps claims aligned with observable evidence                                                                     | Research |
+| Workflow       | Save research/plan only; ledger delta proposed                           | Current authorization excludes execution and guide edits                                                          | User     |
 
 ## Scope
 
@@ -39,11 +39,11 @@ Append a small test group to existing `tests/invoices/http.test.ts`. Use real `s
 
 ## Phases at a Glance
 
-| Phase | Deliverable | Main risk |
-| --- | --- | --- |
-| 1. Existing runner and hermetic observation setup | Existing runner/client interfaces, private-field observer and cleanup proof | Blind capture, outbound fallback or contaminated globals |
-| 2. Real failure composition and permitted success control | Two failure cases and success control through actual application/SDK layers | Private diagnostics escape or failure masquerades as success |
-| 3. Failure sensitivity, focused gates and scoped recipe | Intended red/restore/green proposals, regressions/types/lint/build and local recipe | False confidence or unreverted mutation |
+| Phase                                                     | Deliverable                                                                         | Main risk                                                    |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------------------------ |
+| 1. Existing runner and hermetic observation setup         | Existing runner/client interfaces, private-field observer and cleanup proof         | Blind capture, outbound fallback or contaminated globals     |
+| 2. Real failure composition and permitted success control | Two failure cases and success control through actual application/SDK layers         | Private diagnostics escape or failure masquerades as success |
+| 3. Failure sensitivity, focused gates and scoped recipe   | Intended red/restore/green proposals, regressions/types/lint/build and local recipe | False confidence or unreverted mutation                      |
 
 **Prerequisites:** future implementation authorization, compatible existing Node/dependencies and installed SDK interfaces confirmed during setup. No external service is required.
 
@@ -66,3 +66,7 @@ Append a small test group to existing `tests/invoices/http.test.ts`. Use real `s
 - [Research and coverage comparison](research.md).
 - [Full plan and proposed-only ledger delta](plan.md#proposed-ledger-delta--not-applied).
 - Canonical `context/foundation/test-plan.md`, R6 and partial Phase 1 ledger.
+
+## Execution result — 2026-12-13
+
+Three phases and seven criteria completed. HTTP 19/19, invoice 64/64, contract 20/20 and compiler/Astro/lint/build pass. Separate raw-log and false-success mutations failed the intended assertions, with exact restoration and green after each. No production diff, guide update, main integration or broad rollout closure. Full serial local review/evidence is in the existing replacement-failure-privacy-planning.md session artifact; independent approval is not provided.

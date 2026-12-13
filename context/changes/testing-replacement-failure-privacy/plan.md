@@ -149,6 +149,22 @@ The human authorized implementation of all three phases and scoped local commits
 
 Phase 2: real helper/repository/SDK failure and success controls pass. Focused HTTP suite: 19/19 runner nodes (18 leaf tests and one parent); compiler and focused eslint pass. The two dependency-failure representatives remain visible generic 503 forms with no private output; the success control proves exact RPC command/auth boundary and safe 303 successor navigation. Per-client transport handled one request per case, with zero default-fetch attempts. Original helper tests remain intact. Guarded production sensitivity checks remain scheduled for Phase 3.
 
+Phase 3: separate raw-error logging and false-success experiments both compiled successfully (exit 0) and each produced test exit 1 in the new hostile-RPC case. The intended assertions were `replacement console diagnostic privacy (error)` and `replacement failure remains a visible 503 form`, respectively. After each experiment, finally restored both exact saved source files, verified their hashes, recompiled and passed the entire HTTP suite 19/19. Detailed experiment output stayed in system temp and was not streamed or committed.
+
+Restored SHA-256: repository.ts `2C231792AAC68AF06C77804A17BE87EC290872585F8AB268399847B4E56399B9`; http.ts `BCC80A9237F653C7E314DB9DB9B4B5720F7DA12CEC07A50E18EE9CFF88264B42`. Final planned gates pass: HTTP 19/19 nodes, focused invoice 64/64 nodes including the unchanged scheduler tests and pre-request refusal guards, contract units 20/20, contract-test compiler, Astro sync/check, lint and local build. Astro check reports 94 files, 0 errors, 0 warnings and 7 existing hints. Lint reports 0 errors and 6 existing source warnings. Build used synthetic public bindings, no service key, temp Wrangler logs and disabled metrics. No real application transport or persistence flow ran.
+
+Preservation checks: all 117 protected main toolkit/instruction/guide/archive hashes, main HEAD/status/index entries, and all 73 protected worker file hashes match the initial implementation snapshot. The latter covers 66 production files, existing scheduler tests and research/change docs, accepted new research and the prior scheduler review artifact. Original 14 HTTP test bodies match the saved baseline. The canonical guide and proposed ledger delta remain untouched. Review/evidence is kept in the existing replacement-failure-privacy-planning.md session artifact; it is serial/local and does not provide independent approval. No broad R6 or parent rollout completion is claimed.
+
+## Scoped Local Recipe
+
+Reuse installed locked dependencies. Run `npx tsc -p tsconfig.contract-tests.json` then `node --test .test-build/tests/invoices/http.test.js`. The existing invoice CI script already selects this file. The added coverage consists of an observer/setup check, two upstream failure subtests, and a success control (four new leaf tests plus one parent node; final HTTP suite 19 nodes).
+
+Construct the real Supabase client inside the observation scope with per-client fake fetch, a synthetic fixed accessToken hook, disabled session persistence/refresh and a loopback URL. Invoke the real HTTP helper and repository. Use a no-fallback recording fake transport and a global default-fetch denial guard. Capture raw console arguments without forwarding; inspect message/stack/cause and nested/cyclic values. Restore test-context mocks in finally, checking identity, including after a controlled AssertionError. Await cases sequentially and retain Node file isolation.
+
+Assert a whole-state private-value exclusion and visible generic 503/reload for hostile HTTP and transport failures. Assert one RPC POST containing exactly invoice ID/revision. The private synthetic bearer belongs only in the fake Authorization header. The successful fake JSON response must produce a safe private/no-store 303 successor redirect, without implying any persisted successor or real authorization.
+
+For sensitivity, save both production files as exact bytes plus SHA-256 in temp. Independently add raw repository error logging and replace the selected HTTP unavailable result with a success redirect. Require compiler success and the intended new assertion failure, capture output to temp, restore both files in finally, verify hashes and require restored compiler/HTTP green after each. Do not retain mutants or infer a leak from a repository rethrow still sanitized by HTTP. Finish with the Phase 3 focused regression/type/lint/build commands. Record runtime differences and existing warnings honestly. Keep ledger changes proposed and do not run actual persistence/smoke/browser flows for this boundary.
+
 ## Testing Strategy
 
 One test file, two representative upstream failures, one positive control and setup safety checks. Retain the real application/SDK chain; replace external effects only. The existing CI selection already includes this file. No CI configuration change is planned. Final counts must be measured during future execution, not inferred from the previous scheduler work.
@@ -185,13 +201,13 @@ After actual implementation/verification and separate guide-write authorization,
 
 #### Automated
 
-- [x] 2.1 Both real-composition failure cases prove visible 503 failure, private diagnostics and one fake RPC attempt.
-- [x] 2.2 The successful control proves the permitted command/authentication boundary and safe successor redirect.
+- [x] 2.1 Both real-composition failure cases prove visible 503 failure, private diagnostics and one fake RPC attempt. — c53a26e
+- [x] 2.2 The successful control proves the permitted command/authentication boundary and safe successor redirect. — c53a26e
 
 ### Phase 3: Failure sensitivity, focused gates and scoped recipe
 
 #### Automated
 
-- [ ] 3.1 Raw-error logging and false-success experiments each fail their intended assertion, then exact restored source compiles and passes.
-- [ ] 3.2 Focused HTTP/invoice/contract regressions, Astro types, lint and build pass with actual results recorded and no production diff.
-- [ ] 3.3 Change-local recipe records the measured protection, restoration and limits; any ledger delta remains proposed until separately authorized.
+- [x] 3.1 Raw-error logging and false-success experiments each fail their intended assertion, then exact restored source compiles and passes.
+- [x] 3.2 Focused HTTP/invoice/contract regressions, Astro types, lint and build pass with actual results recorded and no production diff.
+- [x] 3.3 Change-local recipe records the measured protection, restoration and limits; any ledger delta remains proposed until separately authorized.
