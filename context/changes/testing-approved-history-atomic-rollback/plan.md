@@ -144,7 +144,7 @@ No production migration is planned. Apply existing migrations only to a new disp
 
 ## Progress
 
-All items below are future implementation work; none is marked complete by research or plan review.
+Checked items below record authorized execution, not the earlier research-only review.
 
 ### Phase 1: Owned disposable setup and baseline reuse
 
@@ -161,12 +161,12 @@ All items below are future implementation work; none is marked complete by resea
 
 #### Automated
 
-- [ ] 2.1 Strengthened approved-snapshot-after-amendment case passes its independent business and related-state assertions.
-- [ ] 2.2 Strengthened insertion-failure case proves post-update witness, exact business-state rollback, no successor and clean teardown.
+- [x] 2.1 Strengthened approved-snapshot-after-amendment case passes its independent business and related-state assertions.
+- [x] 2.2 Strengthened insertion-failure case proves post-update witness, exact business-state rollback, no successor and clean teardown.
 
 #### Manual
 
-- [ ] 2.3 Review assertion paths and failure provenance; no prevalidation or teardown-masked proof accepted.
+- [x] 2.3 Review assertion paths and failure provenance; no prevalidation or teardown-masked proof accepted.
 
 ### Phase 3: Sensitivity, regression gates and bounded closure proposal
 

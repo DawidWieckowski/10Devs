@@ -18,3 +18,9 @@ The human authorized implementation of the reviewed plan on 2026-12-13, includin
 ## Pending work
 
 Strengthened cases, SQL-mutant sensitivity, full gates, scoped cookbook/ledger proposal, final review and closeout are not yet claimed complete.
+
+## Phase 2 — Strengthened existing cases
+
+The existing two cases pass with the real C → edited/approved A → amended current B sequence. Eleven explicit business values are authored before writes, including exact decimal strings, optional null differences and monthly/annual cycles. Raw observations retain complete contract/history/sibling records, original approval attribution, cancellation bounds, successor identity/linkage and no-orphan cardinality. Existing retry, read-only, regeneration and scheduler assertions remain in place. The rollback case separately rejects a negative revision without witness advancement, then requires positive post-cancellation witness advancement and exact full-state equality before teardown. Its UUID-specific DDL is removed in finally and absence is asserted.
+
+The focused run passed 2/2 with no skips. Syntax, scoped ESLint and the existing TypeScript compiler passed. Author serial review checked literal-oracle independence, raw decimal preservation, same-fixture amendment, error checks, actor attribution, exact related-state boundaries and cleanup. No independent reviewer approval is claimed. Phase 1 commit: cee5098.

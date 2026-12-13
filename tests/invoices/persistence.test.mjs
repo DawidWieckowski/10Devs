@@ -563,6 +563,164 @@ function contractAndHistory(id) {
   );
 }
 
+function fixtureUuid(id) {
+  assert.match(id, /^[a-f0-9-]{36}$/i);
+  return id;
+}
+
+function observedRecord(table, id) {
+  assert.ok(["public.invoices", "public.insurance_contracts"].includes(table));
+  const raw = invoiceSql(
+    `set time zone 'UTC'; select (to_jsonb(r) || jsonb_build_object('amount',r.amount::text))::text from ${table} r where r.id='${fixtureUuid(id)}';`,
+  ).trim();
+  assert.ok(raw, "The independently observed fixture row must exist");
+  return JSON.parse(raw);
+}
+
+function fixtureStateText(contractId, predecessorId, excludeReplacementPair = false) {
+  fixtureUuid(contractId);
+  fixtureUuid(predecessorId);
+  const excluded = excludeReplacementPair
+    ? `and i.id <> '${predecessorId}' and i.replaces_invoice_id is distinct from '${predecessorId}'::uuid`
+    : "";
+  const successors = excludeReplacementPair
+    ? "'[]'::jsonb"
+    : `(select coalesce(jsonb_agg(to_jsonb(i) order by i.due_date,i.id),'[]'::jsonb) from public.invoices i where i.replaces_invoice_id='${predecessorId}')`;
+  // Keep the canonical SQL text intact: nested history amounts never become JS numbers.
+  return invoiceSql(`set time zone 'UTC'; select jsonb_build_object(
+    'contract',(select to_jsonb(c) from public.insurance_contracts c where c.id='${contractId}'),
+    'history',(select coalesce(jsonb_agg(to_jsonb(r) order by r.revision),'[]'::jsonb) from contract_history.revisions r where r.contract_id='${contractId}'),
+    'invoices',(select coalesce(jsonb_agg(to_jsonb(i) order by i.due_date,i.id),'[]'::jsonb) from public.invoices i where i.contract_id='${contractId}' ${excluded}),
+    'successors',${successors})::text;`).trim();
+}
+
+function databaseMillis() {
+  const value = Number(invoiceSql("select extract(epoch from clock_timestamp()) * 1000;"));
+  assert.ok(Number.isFinite(value));
+  return value;
+}
+
+function assertBusinessSnapshot(actual, expected, message) {
+  for (const [field, value] of Object.entries(expected)) assert.deepEqual(actual[field], value, `${message}: ${field}`);
+}
+
+async function approvedAmendedFixture() {
+  // These business oracles are authored before writes, independently of RPC output/allowlists.
+  const manual = Object.freeze({
+    customer_name: "Approved customer",
+    customer_address: "Approved postal address",
+    customer_email: "approved@example.test",
+    customer_phone: "+48 111",
+    customer_tax_id: "APPROVED-TAX",
+    insurance_category: "Approved category",
+    insured_subject: "Approved insured subject",
+    policy_number: "APPROVED-POLICY",
+    amount: "0.01",
+  });
+  const expectedApproved = Object.freeze({ ...manual, payment_cycle: "monthly", currency: "PLN" });
+  const expectedCurrent = Object.freeze({
+    customer_name: "Current customer",
+    customer_address: "Current postal address",
+    customer_email: null,
+    customer_phone: null,
+    customer_tax_id: null,
+    insurance_category: "Current category",
+    insured_subject: "Current insured subject",
+    policy_number: "CURRENT-POLICY",
+    payment_cycle: "annual",
+    amount: "45.67",
+    currency: "PLN",
+  });
+  const { currency: _currency, ...amendable } = expectedCurrent;
+  const amendment = { ...amendable, start_date: "2020-01-31", end_date: "2020-03-31" };
+  const contract = await save(input({ amount: "12.34", end_date: "2020-03-31" }));
+  assert.equal((await admin.rpc("generate_due_invoices", { scheduled_at: "2020-02-29T12:00:00Z" })).error, null);
+  const rows = await admin.from("invoices").select("id,due_date").eq("contract_id", contract.id).order("due_date");
+  assert.equal(rows.error, null);
+  assert.deepEqual(
+    rows.data.map((row) => row.due_date),
+    ["2020-01-31", "2020-02-29"],
+  );
+  const original = observedRecord("public.invoices", rows.data[0].id);
+  const sibling = observedRecord("public.invoices", rows.data[1].id);
+  assert.equal((await editInvoice(accounts[0].client, original.id, 0, manual)).kind, "saved");
+  const beforeApproval = databaseMillis();
+  assert.equal((await approveInvoice(accounts[0].client, original.id, 1)).kind, "approved");
+  const afterApproval = databaseMillis();
+  const approved = observedRecord("public.invoices", original.id);
+  assertBusinessSnapshot(approved, expectedApproved, "Approved fixture must equal authored A");
+  assert.equal(approved.status, "approved");
+  assert.equal(approved.revision, 2);
+  assert.equal(approved.approved_by, accounts[0].id);
+  assert.ok(Date.parse(approved.approved_at) >= beforeApproval && Date.parse(approved.approved_at) <= afterApproval);
+  const amended = await accounts[1].client.rpc("amend_contract", {
+    contract_id: contract.id,
+    expected_revision: 0,
+    terms: amendment,
+  });
+  assert.equal(amended.error, null);
+  assert.equal(amended.data, "saved");
+  const current = observedRecord("public.insurance_contracts", contract.id);
+  assertBusinessSnapshot(current, expectedCurrent, "Current contract must equal authored B");
+  assert.equal(current.revision, 1);
+  assert.deepEqual(observedRecord("public.invoices", original.id), approved, "Amendment must preserve approved A");
+  assert.deepEqual(observedRecord("public.invoices", sibling.id), sibling);
+  return { contract, original, approved, sibling, expectedApproved, expectedCurrent, current };
+}
+
+async function withWitnessedSuccessorFailure(fixture, verify) {
+  const tag = "p2_failure_" + randomUUID().replaceAll("-", "");
+  const sequence = tag + "_seen",
+    fn = tag + "_reject",
+    trigger = tag + "_insert";
+  const predecessor = fixtureUuid(fixture.approved.id),
+    actor = fixtureUuid(accounts[1].id);
+  const revision = fixture.approved.revision + 1;
+  assert.ok(Number.isSafeInteger(revision));
+  const witness = () =>
+    JSON.parse(
+      invoiceSql(
+        `select json_build_object('value',last_value::text,'called',is_called)::text from public.${sequence};`,
+      ),
+    );
+  let failure;
+  try {
+    invoiceSql(`begin; create sequence public.${sequence};
+      create function public.${fn}() returns trigger language plpgsql set search_path='' as $$
+      declare prior public.invoices;
+      begin
+        if new.replaces_invoice_id is distinct from '${predecessor}'::uuid then return new; end if;
+        select i.* into prior from public.invoices i where i.id='${predecessor}';
+        if not found or prior.status <> 'cancelled' or prior.revision <> ${revision}
+          or prior.cancelled_by is distinct from '${actor}'::uuid or prior.cancelled_at is null then
+          raise exception 'Post-cancellation prerequisite missing' using errcode='P0002';
+        end if;
+        perform nextval('public.${sequence}'::regclass);
+        raise check_violation using message='Witnessed successor insertion failure';
+      end $$;
+      create trigger ${trigger} before insert on public.invoices for each row execute function public.${fn}(); commit;`);
+    await verify(witness);
+  } catch (error) {
+    failure = error;
+  } finally {
+    try {
+      invoiceSql(
+        `begin; drop trigger if exists ${trigger} on public.invoices; drop function if exists public.${fn}(); drop sequence if exists public.${sequence}; commit;`,
+      );
+      assert.equal(invoiceSql(`select count(*) from pg_trigger where tgname='${trigger}';`).trim(), "0");
+      assert.equal(
+        invoiceSql(
+          `select to_regprocedure('public.${fn}()') is null and to_regclass('public.${sequence}') is null;`,
+        ).trim(),
+        "t",
+      );
+    } catch (error) {
+      failure = failure ? new AggregateError([failure, error], "Assertion and fault cleanup both failed") : error;
+    }
+  }
+  if (failure) throw failure;
+}
+
 void test("employees correct every approved invoice field without changing billing identity or related records", async () => {
   const contract = await save(input({ end_date: "2020-02-29" }));
   assert.equal((await admin.rpc("generate_due_invoices", { scheduled_at: "2020-02-29T12:00:00Z" })).error, null);
@@ -1089,36 +1247,37 @@ void test("scheduling preserves approved snapshots and still creates later unapp
 });
 
 void test("cancellation atomically copies the reviewed approved snapshot and preserves history across retries", async () => {
-  const contract = await save(input({ end_date: "2020-03-31" }));
-  const original = await read(contract.id);
-  assert.equal(
-    (
-      await editInvoice(
-        accounts[0].client,
-        original.id,
-        0,
-        editable(original, { amount: "0.01", customer_name: "Reviewed manual snapshot" }),
-      )
-    ).kind,
-    "saved",
-  );
-  assert.equal((await approveInvoice(accounts[0].client, original.id, 1)).kind, "approved");
-  const approved = await invoiceById(original.id);
+  const { contract, original, approved, sibling, expectedApproved, expectedCurrent, current } =
+    await approvedAmendedFixture();
   const history = contractAndHistory(contract.id);
+  const related = fixtureStateText(contract.id, original.id, true);
   assert.equal((await cancelAndReplaceInvoice(accounts[1].client, original.id, 1)).kind, "stale");
-  assert.deepEqual(await invoiceById(original.id), approved);
+  assert.deepEqual(observedRecord("public.invoices", original.id), approved);
+  const beforeCancellation = databaseMillis();
   const result = await cancelAndReplaceInvoice(accounts[1].client, original.id, approved.revision);
+  const afterCancellation = databaseMillis();
   assert.equal(result.kind, "replaced");
-  const replacement = await invoiceById(result.replacementId);
-  const cancelled = await invoiceById(original.id);
+  const replacement = observedRecord("public.invoices", result.replacementId);
+  const cancelled = observedRecord("public.invoices", original.id);
+  assertBusinessSnapshot(
+    replacement,
+    expectedApproved,
+    "Replacement must copy approved business snapshot A, not current B",
+  );
   assert.equal(cancelled.status, "cancelled");
   assert.equal(cancelled.cancelled_by, accounts[1].id);
-  assert.ok(Number.isFinite(Date.parse(cancelled.cancelled_at)));
+  assert.ok(
+    Date.parse(cancelled.cancelled_at) >= beforeCancellation && Date.parse(cancelled.cancelled_at) <= afterCancellation,
+  );
   for (const [field, value] of Object.entries(approved))
     if (!["status", "revision", "cancelled_at", "cancelled_by"].includes(field))
       assert.deepEqual(cancelled[field], value, field);
   assert.equal(cancelled.revision, approved.revision + 1);
+  assert.match(replacement.id, /^[a-f0-9-]{36}$/i);
   assert.notEqual(replacement.id, original.id);
+  assert.ok(
+    Date.parse(replacement.created_at) >= beforeCancellation && Date.parse(replacement.created_at) <= afterCancellation,
+  );
   assert.equal(replacement.replaces_invoice_id, original.id);
   assert.equal(replacement.contract_id, approved.contract_id);
   assert.equal(replacement.due_date, approved.due_date);
@@ -1128,6 +1287,20 @@ void test("cancellation atomically copies the reviewed approved snapshot and pre
     assert.equal(replacement[field], null);
   for (const field of snapshotFields) assert.equal(replacement[field], approved[field], field);
   assert.deepEqual(contractAndHistory(contract.id), history);
+  assert.equal(
+    fixtureStateText(contract.id, original.id, true),
+    related,
+    "Contract/history/siblings must remain exact",
+  );
+  const successors = await admin.from("invoices").select("id").eq("replaces_invoice_id", original.id);
+  assert.equal(successors.error, null);
+  assert.deepEqual(
+    successors.data.map((row) => row.id),
+    [replacement.id],
+  );
+  const ownRows = await admin.from("invoices").select("id").eq("contract_id", contract.id);
+  assert.equal(ownRows.error, null);
+  assert.equal(ownRows.data.length, 3);
   assert.deepEqual(await cancelAndReplaceInvoice(accounts[0].client, original.id, approved.revision), {
     kind: "replaced",
     replacementId: replacement.id,
@@ -1145,8 +1318,14 @@ void test("cancellation atomically copies the reviewed approved snapshot and pre
     (await editInvoice(accounts[0].client, replacement.id, 0, editable(replacement, { amount: "12.34" }))).kind,
     "saved",
   );
-  assert.equal((await regenerateInvoice(accounts[1].client, replacement.id, 1, 0)).kind, "saved");
+  assert.equal((await regenerateInvoice(accounts[1].client, replacement.id, 1, current.revision)).kind, "saved");
+  assertBusinessSnapshot(
+    observedRecord("public.invoices", replacement.id),
+    expectedCurrent,
+    "Explicit regeneration must copy current B",
+  );
   assert.equal((await invoiceById(replacement.id)).replaces_invoice_id, original.id);
+  assert.equal(fixtureStateText(contract.id, original.id, true), related);
   assert.equal((await admin.rpc("generate_due_invoices", { scheduled_at: "2020-03-31T12:00:00Z" })).error, null);
   assert.equal((await admin.rpc("generate_due_first_invoices", { scheduled_at: "2020-03-31T12:00:00Z" })).error, null);
   const rows = await admin.from("invoices").select("*").eq("contract_id", contract.id);
@@ -1154,6 +1333,7 @@ void test("cancellation atomically copies the reviewed approved snapshot and pre
   assert.equal(rows.data.length, 4);
   assert.equal(rows.data.filter((row) => row.due_date === original.due_date && row.status !== "cancelled").length, 1);
   assert.deepEqual(await invoiceById(original.id), cancelled);
+  assert.deepEqual(observedRecord("public.invoices", sibling.id), sibling);
 });
 
 void test("competing replacements produce one successor and approved replacements can form a history chain", async () => {
@@ -1205,24 +1385,38 @@ void test("replacement rejects anonymous, forged, invalid and unrelated duplicat
   assert.deepEqual((await getInvoice(accounts[1].client, original.id)).value, await invoiceById(original.id));
 });
 
-void test("failed successor insertion rolls cancellation back and preserves the approved snapshot", async () => {
-  const contract = await save();
-  const original = await read(contract.id);
-  assert.equal((await approveInvoice(accounts[0].client, original.id, 0)).kind, "approved");
-  const approved = await invoiceById(original.id);
-  invoiceSql(
-    "create function public.reject_test_replacement() returns trigger language plpgsql as $$ begin if new.replaces_invoice_id is not null then raise check_violation using message='Injected successor failure'; end if; return new; end $$; create trigger reject_test_replacement before insert on public.invoices for each row execute function public.reject_test_replacement();",
-  );
-  try {
-    assert.equal((await cancelAndReplaceInvoice(accounts[0].client, original.id, 1)).kind, "invalid");
-  } finally {
-    invoiceSql(
-      "drop trigger reject_test_replacement on public.invoices; drop function public.reject_test_replacement();",
-    );
-  }
-  assert.deepEqual(await invoiceById(original.id), approved);
-  assert.equal((await admin.from("invoices").select("id").eq("contract_id", contract.id)).data.length, 1);
-});
+void test(
+  "failed successor insertion rolls cancellation back and preserves the approved snapshot",
+  { concurrency: false },
+  async () => {
+    const fixture = await approvedAmendedFixture();
+    const { contract, approved } = fixture;
+    const before = fixtureStateText(contract.id, approved.id);
+    await withWitnessedSuccessorFailure(fixture, async (witness) => {
+      assert.deepEqual(witness(), { value: "1", called: false });
+      const invalid = await accounts[1].client.rpc("cancel_and_replace_invoice", {
+        invoice_id: approved.id,
+        expected_revision: -1,
+      });
+      assert.equal(invalid.error, null);
+      assert.equal(invalid.data.kind, "invalid");
+      assert.deepEqual(witness(), { value: "1", called: false }, "Prevalidation must not count as rollback execution");
+      assert.equal(fixtureStateText(contract.id, approved.id), before);
+      assert.equal((await cancelAndReplaceInvoice(accounts[1].client, approved.id, approved.revision)).kind, "invalid");
+      assert.deepEqual(witness(), { value: "1", called: true }, "Failure must be witnessed after cancellation");
+      assert.equal(
+        fixtureStateText(contract.id, approved.id),
+        before,
+        "Failed replacement must preserve the complete fixture state",
+      );
+      const successors = await admin.from("invoices").select("id").eq("replaces_invoice_id", approved.id);
+      assert.equal(successors.error, null);
+      assert.deepEqual(successors.data, [], "Failed replacement must leave no orphan successor");
+      assert.deepEqual(observedRecord("public.invoices", approved.id), approved);
+    });
+    assert.equal(fixtureStateText(contract.id, approved.id), before, "Fault teardown must not change business state");
+  },
+);
 
 void test("replacement history does not split recurring due-date pagination or hide original records", async () => {
   const contract = await save(input({ end_date: "2020-12-31" }));
