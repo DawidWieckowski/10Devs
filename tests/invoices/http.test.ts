@@ -1,5 +1,6 @@
+/* eslint-disable no-console -- Capture synthetic diagnostic fixtures without forwarding them to real output. */
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { test, type TestContext } from "node:test";
 import {
   approvalReview,
   cancellationReview,
@@ -418,3 +419,118 @@ void test("replacement failures require fresh review and cancellation review onl
     false,
   );
 });
+
+const replacementCanaries = {
+  bearer: "SYNTHETIC_ONLY_REPLACEMENT_BEARER",
+  customer: "SYNTHETIC_ONLY_REPLACEMENT_CUSTOMER",
+  message: "SYNTHETIC_ONLY_REPLACEMENT_MESSAGE",
+  stack: "SYNTHETIC_ONLY_REPLACEMENT_STACK",
+  cause: "SYNTHETIC_ONLY_REPLACEMENT_CAUSE",
+};
+const replacementConsoleMethods = [
+  "log",
+  "info",
+  "warn",
+  "error",
+  "debug",
+  "trace",
+  "dir",
+  "dirxml",
+  "table",
+  "assert",
+  "group",
+  "groupCollapsed",
+] as const;
+
+function containsReplacementPrivate(value: unknown, forbidden: readonly unknown[], seen = new Set<object>()): boolean {
+  if (forbidden.some((item) => item === value)) return true;
+  if (typeof value === "string") return forbidden.some((item) => typeof item === "string" && value.includes(item));
+  if (value === null || typeof value !== "object" || seen.has(value)) return false;
+  seen.add(value);
+  if (
+    value instanceof Error &&
+    [value.message, value.stack, value.cause].some((item) => containsReplacementPrivate(item, forbidden, seen))
+  )
+    return true;
+  return Reflect.ownKeys(value).some((key) => {
+    const descriptor = Object.getOwnPropertyDescriptor(value, key);
+    return (
+      containsReplacementPrivate(String(key), forbidden, seen) ||
+      (descriptor !== undefined &&
+        "value" in descriptor &&
+        containsReplacementPrivate(descriptor.value, forbidden, seen))
+    );
+  });
+}
+
+async function observeReplacement<T>(t: TestContext, work: () => Promise<T>) {
+  const calls: { method: (typeof replacementConsoleMethods)[number]; args: unknown[] }[] = [];
+  const originalFetch = globalThis.fetch;
+  // eslint-disable-next-line @typescript-eslint/unbound-method -- Preserve identity only; these saved references are never invoked.
+  const originalConsole = replacementConsoleMethods.map((method) => console[method]);
+  let blockedFetchCalls = 0;
+  let rejected = false;
+  let failure: unknown;
+  let value: T | undefined;
+  try {
+    t.mock.method(globalThis, "fetch", () => {
+      blockedFetchCalls++;
+      return Promise.reject(new Error("Default transport is forbidden in replacement privacy tests"));
+    });
+    for (const method of replacementConsoleMethods)
+      t.mock.method(console, method, (...args: unknown[]) => {
+        calls.push({ method, args });
+      });
+    try {
+      value = await work();
+    } catch (error) {
+      rejected = true;
+      failure = error;
+    }
+  } finally {
+    t.mock.restoreAll();
+    assert.ok(globalThis.fetch === originalFetch, "replacement default transport restored");
+    assert.ok(
+      replacementConsoleMethods.every((method, index) => console[method] === originalConsole[index]),
+      "replacement console sinks restored",
+    );
+  }
+  return { calls, value, failure, rejected, blockedFetchCalls };
+}
+
+void test(
+  "replacement observer detects hidden private fields and restores globals after callback assertions",
+  { concurrency: false },
+  async (t) => {
+    const upstream = new Error(replacementCanaries.message, { cause: new Error(replacementCanaries.cause) });
+    upstream.stack = replacementCanaries.stack;
+    const nested: { error: Error; self?: unknown } = { error: upstream };
+    nested.self = nested;
+    for (const canary of [replacementCanaries.message, replacementCanaries.stack, replacementCanaries.cause])
+      assert.ok(containsReplacementPrivate(nested, [canary]), "replacement observer sees each hidden Error field");
+    assert.ok(containsReplacementPrivate(nested, [upstream]), "replacement observer sees raw error identity");
+    assert.ok(
+      !containsReplacementPrivate({ status: 503, message: "Reload the invoice." }, Object.values(replacementCanaries)),
+      "safe failure guidance is permitted",
+    );
+    for (const shouldThrow of [false, true]) {
+      const observed = await observeReplacement(t, async () => {
+        console.error(nested);
+        await assert.rejects(fetch("http://127.0.0.1:54321/blocked"), /Default transport is forbidden/);
+        if (shouldThrow) assert.fail("Controlled replacement fixture assertion");
+      });
+      assert.equal(observed.rejected, shouldThrow);
+      assert.equal(observed.blockedFetchCalls, 1, "network denial guard intercepted the fixture request");
+      assert.equal(observed.calls.length, 1);
+      assert.ok(
+        containsReplacementPrivate(observed.calls[0].args, [replacementCanaries.cause]),
+        "raw captured cause remains inspectable",
+      );
+      if (shouldThrow)
+        assert.ok(
+          observed.failure instanceof assert.AssertionError,
+          "assertion failure remains observable after restoration",
+        );
+    }
+  },
+);
