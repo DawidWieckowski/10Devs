@@ -1,0 +1,3 @@
+# Replacement failure observability — brief
+
+The approved single fix addresses P1 diagnostic loss while retaining safe 503 and R6 privacy. Baseline built Worker probes show zero logs for three unexpected failures. The plan first adds an independent failing signal regression, then a literal-only reporter at repository/callback boundaries, then same-catalog runtime/sensitivity proof and full regression/review/preservation. Expected failures and success remain quiet. No external monitoring or P2 Auth work is included; production delivery remains unknown. See [plan.md](plan.md) for all eight criteria.
