@@ -147,6 +147,8 @@ Manual verification: N/A; no manual UI, hosted or persistence gate is claimed he
 
 The human authorized implementation of all three phases and scoped local commits on 2026-12-13 after the research/plan-only gate. Earlier planning-only prose records that earlier gate. Phase blocks remain the approved contract; the canonical guide stays untouched. Implementation and review run serially without independent approval. Phase 1 baseline passed 14/14 HTTP tests; after setup, compiler, focused eslint and 15/15 HTTP tests pass. Existing locked dependencies are reused without installation or lockfile change. Runtime is Node 24.22.0 / npm 11.19.1; no readily available Node 22 command/version manager was found. Observation detects Error message/stack/cause and raw identity, blocks default fetch and restores globals after both normal completion and an intentionally thrown fixture assertion.
 
+Phase 2: real helper/repository/SDK failure and success controls pass. Focused HTTP suite: 19/19 runner nodes (18 leaf tests and one parent); compiler and focused eslint pass. The two dependency-failure representatives remain visible generic 503 forms with no private output; the success control proves exact RPC command/auth boundary and safe 303 successor navigation. Per-client transport handled one request per case, with zero default-fetch attempts. Original helper tests remain intact. Guarded production sensitivity checks remain scheduled for Phase 3.
+
 ## Testing Strategy
 
 One test file, two representative upstream failures, one positive control and setup safety checks. Retain the real application/SDK chain; replace external effects only. The existing CI selection already includes this file. No CI configuration change is planned. Final counts must be measured during future execution, not inferred from the previous scheduler work.
@@ -176,15 +178,15 @@ After actual implementation/verification and separate guide-write authorization,
 
 #### Automated
 
-- [x] 1.1 Existing HTTP baseline and test-local setup compile and pass with no external requests or dependency changes.
-- [x] 1.2 Observer sensitivity and restoration after successful and failing fixture callbacks pass.
+- [x] 1.1 Existing HTTP baseline and test-local setup compile and pass with no external requests or dependency changes. — 3f40124
+- [x] 1.2 Observer sensitivity and restoration after successful and failing fixture callbacks pass. — 3f40124
 
 ### Phase 2: Real failure composition and permitted success control
 
 #### Automated
 
-- [ ] 2.1 Both real-composition failure cases prove visible 503 failure, private diagnostics and one fake RPC attempt.
-- [ ] 2.2 The successful control proves the permitted command/authentication boundary and safe successor redirect.
+- [x] 2.1 Both real-composition failure cases prove visible 503 failure, private diagnostics and one fake RPC attempt.
+- [x] 2.2 The successful control proves the permitted command/authentication boundary and safe successor redirect.
 
 ### Phase 3: Failure sensitivity, focused gates and scoped recipe
 

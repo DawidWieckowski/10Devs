@@ -1,6 +1,8 @@
 /* eslint-disable no-console -- Capture synthetic diagnostic fixtures without forwarding them to real output. */
 import assert from "node:assert/strict";
 import { test, type TestContext } from "node:test";
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "../../src/types/database.js";
 import {
   approvalReview,
   cancellationReview,
@@ -12,7 +14,7 @@ import {
   submitInvoiceEdit,
   submitInvoiceRegeneration,
 } from "../../src/lib/invoices/http.js";
-import type { Invoice } from "../../src/lib/invoices/repository.js";
+import { cancelAndReplaceInvoice, type Invoice } from "../../src/lib/invoices/repository.js";
 import type { InsuranceContract } from "../../src/lib/contracts/repository.js";
 
 const id = "12345678-1234-4234-8234-123456789abc";
@@ -532,5 +534,137 @@ void test(
           "assertion failure remains observable after restoration",
         );
     }
+  },
+);
+
+async function replacementThroughSdk(t: TestContext, outbound: typeof fetch) {
+  const requests: { target: Parameters<typeof fetch>[0]; init: Parameters<typeof fetch>[1] }[] = [];
+  const observed = await observeReplacement(t, () => {
+    const client = createClient<Database>("http://127.0.0.1:54321", "synthetic-public-replacement-key", {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+      accessToken: () => Promise.resolve(replacementCanaries.bearer),
+      global: {
+        fetch: (target, init) => {
+          requests.push({ target, init });
+          return outbound(target, init);
+        },
+      },
+    });
+    const request = new Request(`https://crm.example/api/invoices/${id}/replace`, {
+      method: "POST",
+      headers: { Origin: "https://crm.example" },
+      body: new URLSearchParams({ expected_revision: "3", action: "confirm" }),
+    });
+    return submitInvoiceReplacement(request, user, id, (invoiceId, revision) =>
+      cancelAndReplaceInvoice(client, invoiceId, revision),
+    );
+  });
+  return { ...observed, requests };
+}
+
+function assertReplacementDiagnosticsSafe(
+  observed: Awaited<ReturnType<typeof replacementThroughSdk>>,
+  privateObjects: readonly unknown[] = [],
+) {
+  const forbidden = [...Object.values(replacementCanaries), ...privateObjects];
+  assert.ok(!containsReplacementPrivate(observed.failure, forbidden), "replacement caller error diagnostic privacy");
+  for (const call of observed.calls)
+    assert.ok(
+      !containsReplacementPrivate(call.args, forbidden),
+      `replacement console diagnostic privacy (${call.method})`,
+    );
+  assert.ok(!observed.rejected, "replacement helper settles to a safe result instead of throwing");
+  assert.equal(observed.blockedFetchCalls, 0, "real SDK uses only the per-client fake transport");
+}
+
+function assertReplacementCommand(observed: Awaited<ReturnType<typeof replacementThroughSdk>>) {
+  assert.equal(observed.requests.length, 1, "one intercepted replacement RPC POST");
+  const { target, init } = observed.requests[0];
+  const url = typeof target === "string" ? target : target instanceof URL ? target.href : target.url;
+  assert.ok(
+    !containsReplacementPrivate([url, init?.body], Object.values(replacementCanaries)),
+    "private diagnostics and bearer stay out of RPC URL and body",
+  );
+  assert.equal(url, "http://127.0.0.1:54321/rest/v1/rpc/cancel_and_replace_invoice");
+  assert.equal(init?.method, "POST");
+  assert.ok(typeof init.body === "string");
+  assert.deepEqual(JSON.parse(init.body), { invoice_id: id, expected_revision: 3 });
+  const headers = new Headers(init.headers);
+  assert.ok(
+    headers.get("authorization") === `Bearer ${replacementCanaries.bearer}`,
+    "fake RPC receives its permitted synthetic bearer",
+  );
+  assert.equal(headers.get("apikey"), "synthetic-public-replacement-key");
+  headers.delete("authorization");
+  assert.ok(
+    !containsReplacementPrivate([...headers], Object.values(replacementCanaries)),
+    "private values stay out of other RPC headers",
+  );
+}
+
+void test(
+  "replacement RPC failures remain private and visibly unavailable through the real application layers",
+  { concurrency: false },
+  async (t) => {
+    const providerError = {
+      code: "SYNTHETIC_PROVIDER_FAILURE",
+      message: replacementCanaries.message,
+      details: replacementCanaries.customer,
+      hint: replacementCanaries.cause,
+    };
+    const transportError = new Error(replacementCanaries.message, { cause: new Error(replacementCanaries.cause) });
+    transportError.stack = replacementCanaries.stack;
+    const cases: { name: string; outbound: typeof fetch }[] = [
+      {
+        name: "hostile RPC error response",
+        outbound: () => Promise.resolve(Response.json(providerError, { status: 503 })),
+      },
+      { name: "transport Error with private stack and cause", outbound: () => Promise.reject(transportError) },
+    ];
+    for (const scenario of cases)
+      await t.test(scenario.name, { concurrency: false }, async (caseContext) => {
+        const observed = await replacementThroughSdk(caseContext, scenario.outbound);
+        assertReplacementDiagnosticsSafe(observed, [providerError, transportError, transportError.cause]);
+        assertReplacementCommand(observed);
+        assert.ok(
+          !containsReplacementPrivate(observed.value, [
+            ...Object.values(replacementCanaries),
+            providerError,
+            transportError,
+          ]),
+          "replacement returned-state diagnostic privacy",
+        );
+        assert.ok(observed.value?.form?.status === 503, "replacement failure remains a visible 503 form");
+        assert.ok(observed.value.form.reloadRequired, "failure requires a fresh review");
+        assert.ok(observed.value.form.message.trim().length > 0, "failure provides safe recovery guidance");
+        assert.ok(!observed.value.response, "failure produces no success response or redirect Location");
+      });
+  },
+);
+
+void test(
+  "real replacement composition preserves the permitted command and safe successor navigation",
+  { concurrency: false },
+  async (t) => {
+    const successorId = "12345678-1234-4234-8234-123456789bbb";
+    const observed = await replacementThroughSdk(t, () =>
+      Promise.resolve(Response.json({ kind: "replaced", replacement_id: successorId })),
+    );
+    assertReplacementDiagnosticsSafe(observed);
+    assertReplacementCommand(observed);
+    assert.ok(observed.value?.response, "successful replacement returns a response");
+    const response = observed.value.response;
+    const body = await response.text();
+    assert.ok(
+      !containsReplacementPrivate(
+        [body, [...response.headers], observed.value.form],
+        Object.values(replacementCanaries),
+      ),
+      "success output diagnostic privacy",
+    );
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("Location"), `/invoices/${successorId}`);
+    assert.equal(response.headers.get("Cache-Control"), "private, no-store");
+    assert.equal(body, "");
   },
 );
