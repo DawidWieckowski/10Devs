@@ -117,9 +117,9 @@ New composition assertions test event content/quietness, not a duplicate generic
 
 #### Automated
 
-- [x] 3.1 Full relevant regression/static/build/smoke and final focused gates pass with owned cleanup.
-- [x] 3.2 Fresh protected-state comparison passes; worker commits contain only approved files, with no mutant.
+- [x] 3.1 Full relevant regression/static/build/smoke and final focused gates pass with owned cleanup. — 1748eb6
+- [x] 3.2 Fresh protected-state comparison passes; worker commits contain only approved files, with no mutant. — 1748eb6
 
 #### Manual
 
-- [x] 3.3 Full serial review has no unresolved material finding; production delivery remains explicitly unverified.
+- [x] 3.3 Full serial review has no unresolved material finding; production delivery remains explicitly unverified. — 1748eb6
