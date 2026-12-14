@@ -24,7 +24,7 @@ Follow the existing real-SDK composition pattern and local built-Worker harness.
 
 ### Changes Required
 
-**Files:** `tests/invoices/observability.test.ts`; audit/change documents.
+**Files:** `tests/invoices/observability.test.ts`, `package.json` test-script registration; audit/change documents.
 
 **Intent:** Independently require the operational signal while preserving privacy and status contracts.
 
@@ -96,22 +96,22 @@ New composition assertions test event content/quietness, not a duplicate generic
 
 #### Automated
 
-- [x] 1.1 Compiler passes and the new selected regression fails the intended missing-event assertion against baseline code.
+- [x] 1.1 Compiler passes and the new selected regression fails the intended missing-event assertion against baseline code. — 63442bd
 
 #### Manual
 
-- [x] 1.2 Author reviews independent event/status/privacy oracle and baseline audit identity.
+- [x] 1.2 Author reviews independent event/status/privacy oracle and baseline audit identity. — 63442bd
 
 ### Phase 2: Bounded fix and sensitivity
 
 #### Automated
 
-- [ ] 2.1 Focused composition and unchanged R6 tests pass; the same built Worker catalog has safe failure events and quiet controls.
-- [ ] 2.2 Valid built logging-loss mutant is detected; exact bytes/hash restore and focused regression returns green.
+- [x] 2.1 Focused composition and unchanged R6 tests pass; the same built Worker catalog has safe failure events and quiet controls.
+- [x] 2.2 Valid built logging-loss mutant is detected; exact bytes/hash restore and focused regression returns green.
 
 #### Manual
 
-- [ ] 2.3 Author reviews event ownership, deduplication, safe fields and actual Worker-log evidence.
+- [x] 2.3 Author reviews event ownership, deduplication, safe fields and actual Worker-log evidence.
 
 ### Phase 3: Regression, review and preservation
 

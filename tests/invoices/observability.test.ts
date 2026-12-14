@@ -1,4 +1,3 @@
-/* eslint-disable no-console -- Intercept the application error channel without forwarding synthetic failures. */
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createClient } from "@supabase/supabase-js";

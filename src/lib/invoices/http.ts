@@ -3,6 +3,7 @@ import type { InsuranceContract, ReadResult } from "../contracts/repository.js";
 import { isUuid } from "../contracts/validation.js";
 import type { Invoice, InvoiceMutationResult, InvoiceApprovalResult, InvoiceReplacementResult } from "./repository.js";
 import { replacementInvoice } from "./presentation.js";
+import { reportReplacementFailure } from "./replacement-diagnostics.js";
 import {
   invoiceEditableFields,
   validInvoiceRevision,
@@ -355,6 +356,7 @@ export async function submitInvoiceReplacement(
   try {
     result = await replace(id, expected);
   } catch {
+    reportReplacementFailure("callback", "unexpected_exception");
     result = { kind: "unavailable" };
   }
   switch (result.kind) {

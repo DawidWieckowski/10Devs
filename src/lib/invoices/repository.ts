@@ -3,6 +3,7 @@ import type { Database } from "../../types/database.js";
 import { isUuid, normalizeAmount } from "../contracts/validation.js";
 import type { ReadResult } from "../contracts/repository.js";
 import { validInvoiceRevision, validateInvoiceFields, type InvoiceErrors } from "./validation.js";
+import { reportReplacementFailure } from "./replacement-diagnostics.js";
 
 type Row = Database["public"]["Tables"]["invoices"]["Row"];
 export type Invoice = Omit<Row, "amount"> & { amount: string };
@@ -173,19 +174,9 @@ export type InvoiceReplacementResult =
   | { kind: "replaced"; replacementId: string }
   | { kind: "stale" | "missing" | "not_approved" | "invalid" | "unavailable" };
 
-export async function cancelAndReplaceInvoice(
-  client: SupabaseClient<Database>,
-  id: string,
-  revision: number,
-): Promise<InvoiceReplacementResult> {
-  if (!isUuid(id) || !validInvoiceRevision(revision)) return { kind: "invalid" };
-  try {
-    const { data, error } = await client.rpc("cancel_and_replace_invoice", {
-      invoice_id: id,
-      expected_revision: revision,
-    });
-    if (error) return { kind: "unavailable" };
-    if (data.kind === "replaced" && isUuid(data.replacement_id))
+function replacementResult(data: unknown, status: number): InvoiceReplacementResult {
+  if (data && typeof data === "object" && !Array.isArray(data) && "kind" in data) {
+    if (data.kind === "replaced" && "replacement_id" in data && isUuid(data.replacement_id))
       return { kind: "replaced", replacementId: data.replacement_id };
     switch (data.kind) {
       case "stale":
@@ -193,10 +184,30 @@ export async function cancelAndReplaceInvoice(
       case "not_approved":
       case "invalid":
         return { kind: data.kind };
-      default:
-        return { kind: "unavailable" };
     }
+  }
+  reportReplacementFailure("result", "invalid_response", status);
+  return { kind: "unavailable" };
+}
+
+export async function cancelAndReplaceInvoice(
+  client: SupabaseClient<Database>,
+  id: string,
+  revision: number,
+): Promise<InvoiceReplacementResult> {
+  if (!isUuid(id) || !validInvoiceRevision(revision)) return { kind: "invalid" };
+  try {
+    const { data, error, status } = await client.rpc("cancel_and_replace_invoice", {
+      invoice_id: id,
+      expected_revision: revision,
+    });
+    if (error) {
+      reportReplacementFailure("rpc", status === 0 ? "transport_error" : "rpc_error", status);
+      return { kind: "unavailable" };
+    }
+    return replacementResult(data, status);
   } catch {
+    reportReplacementFailure("rpc", "unexpected_exception");
     return { kind: "unavailable" };
   }
 }
