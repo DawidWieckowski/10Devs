@@ -106,20 +106,20 @@ New composition assertions test event content/quietness, not a duplicate generic
 
 #### Automated
 
-- [x] 2.1 Focused composition and unchanged R6 tests pass; the same built Worker catalog has safe failure events and quiet controls.
-- [x] 2.2 Valid built logging-loss mutant is detected; exact bytes/hash restore and focused regression returns green.
+- [x] 2.1 Focused composition and unchanged R6 tests pass; the same built Worker catalog has safe failure events and quiet controls. — 842c1c6
+- [x] 2.2 Valid built logging-loss mutant is detected; exact bytes/hash restore and focused regression returns green. — 842c1c6
 
 #### Manual
 
-- [x] 2.3 Author reviews event ownership, deduplication, safe fields and actual Worker-log evidence.
+- [x] 2.3 Author reviews event ownership, deduplication, safe fields and actual Worker-log evidence. — 842c1c6
 
 ### Phase 3: Regression, review and preservation
 
 #### Automated
 
-- [ ] 3.1 Full relevant regression/static/build/smoke and final focused gates pass with owned cleanup.
-- [ ] 3.2 Fresh protected-state comparison passes; worker commits contain only approved files, with no mutant.
+- [x] 3.1 Full relevant regression/static/build/smoke and final focused gates pass with owned cleanup.
+- [x] 3.2 Fresh protected-state comparison passes; worker commits contain only approved files, with no mutant.
 
 #### Manual
 
-- [ ] 3.3 Full serial review has no unresolved material finding; production delivery remains explicitly unverified.
+- [x] 3.3 Full serial review has no unresolved material finding; production delivery remains explicitly unverified.

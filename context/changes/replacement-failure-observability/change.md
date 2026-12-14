@@ -1,7 +1,7 @@
 ---
 change_id: replacement-failure-observability
 title: Preserve safe replacement failures with useful local Worker diagnostics
-status: implementing
+status: impl_reviewed
 created: 2026-12-14
 updated: 2026-12-14
 archived_at: null
