@@ -32,6 +32,18 @@ signal (monitoring | log | flaky E2E | stack trace) -> gather evidence -> reprod
 
 <!-- END @przeprogramowani/10x-cli -->
 
+## Diagnostic privacy
+
+- Preserve the existing R6 privacy assertions. Report useful bounded diagnostic categories; invoice replacement uses the existing operation/stage/category/status allowlist. Never log or export raw provider messages/details/causes, SQL, entity/customer identifiers, auth tokens, cookies or headers. The managed toolkit's cause-reporting rule does not override this privacy boundary.
+- Treat fake-ingest/probe captures as private test material: filtering headers does not sanitize request URLs or bodies. Use owned synthetic data and inspect/redact captures before sharing.
+
+## Project file locations
+
+- Save durable project files, deliverables, plans, research, and reports in the project repository, using the appropriate existing folder and canonical path.
+- Use `context/foundation/` for cross-change guides and `context/changes/<change-id>/` for change-specific documents. Preserve archive immutability.
+- Do not redirect project files to session artifact directories or other external folders unless the user explicitly requests that destination.
+
+
 ## Dashboard UI contract
 
 - Semantic values live in `src/styles/global.css` (`:root`, `.dark`, and `@theme inline`). Dashboard presentation defaults to the existing dark tokens; do not change shared values to restyle one view.
