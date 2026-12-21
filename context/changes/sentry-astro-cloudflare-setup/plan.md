@@ -122,8 +122,8 @@ Pure policy tests prove useful safe outputs. Built Worker/browser tests use loca
 
 #### Manual
 
-- [ ] 3.3 Full serial review has no unresolved material finding; production/source-map permissions, test-issue resolution offer and remaining limits are explicit.
+- [x] 3.3 Full serial review has no unresolved material finding; production/source-map permissions, test-issue resolution offer and remaining limits are explicit.
 
-## Current exit limitation
+## Verified exit and remaining limits
 
-Local implementation and gates are verified (7/8 criteria). Criterion 3.3 remains open: Sentry enriches received events with populated geo despite SDK IP suppression. Project-sensitive-field approval is pending. Local code may be committed under the human's explicit authorization; this is not global privacy approval or production-delivery proof. See execution.md and implementation-review.md.
+All 8/8 criteria are evidenced. The human approved only the five-field sensitiveFields union; fresh actual app events prove IP/identity empty and geographic fields redacted to [Filtered], not removed. Independent received-event cross-check confirmed exact event IDs. Historical events remain unchanged. Inherited dependency advisories and compiled Sentry frames remain documented limits; production delivery is unverified. No source-map upload, deployment, publication or main integration occurred. See execution.md and implementation-review.md.

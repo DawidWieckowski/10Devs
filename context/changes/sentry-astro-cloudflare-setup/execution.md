@@ -2,7 +2,7 @@
 
 ## Result and boundary
 
-The isolated branch is based on actual local main 0ee525b. SDK code is locally verified. Received-event geolocation privacy remains an explicit open warning, awaiting separate project-setting approval. Production delivery is unverified. No deployment, publication, main integration, monitor, source-map upload or issue resolution occurred.
+The isolated branch is based on actual local main 0ee525b. SDK code is locally verified. The approved project-sensitive-field change now redacts received geolocation; fresh event proof and exact semantics are recorded below. Production delivery is unverified. No deployment, publication, main integration, monitor, source-map upload or issue resolution occurred.
 
 CLI 4.8.0 was installed and authenticated once during the approved handoff. Both SDKs are 11.27.0. Only the approved ingart/10devs project was created. Public DSN is held in ignored setup-local configuration; no authentication/handoff credentials are committed or read from credential storage. Installation reported 23 dependency advisories (16 moderate, 5 high, 2 critical); no unrelated dependency fix or install-script trust changes were made.
 
@@ -22,9 +22,9 @@ Both timestamped warn logs were received. Initial correlated traces were confirm
 
 Initial received events contained inferred IP/geo. The correction emits fixed sdk.settings.infer_ip=never and user.ip_address=null after allowlist reconstruction. Fresh events prove no stored IP value or user tag, but country/city/region remain populated. No actual network identity values are included in this report. Earlier synthetic events retain their existing enrichment and have not been deleted or resolved.
 
-## Exact remaining approval proposal
+## Approved project privacy change
 
-Only ingart/10devs: PUT /api/0/projects/ingart/10devs/ with sensitiveFields merged from current [] to [city, subdivision, region, country_code, ip_address]. Existing dataScrubber=true and dataScrubberDefaults=true remain; all other settings remain unchanged. No mutation has been made. This affects future ingestion, not historical events, and requires fresh received-event validation after propagation (documented 5–15 minutes).
+Only ingart/10devs: PUT /api/0/projects/ingart/10devs/ with sensitiveFields merged from current [] to [city, subdivision, region, country_code, ip_address]. Existing dataScrubber=true and dataScrubberDefaults=true remain; all other settings remain unchanged. The human subsequently approved and this exact single-field update was applied. Safe-key before/after snapshots confirm all other inspected privacy values unchanged. It affects future ingestion, not historical events; fresh received-event validation passed after propagation.
 
 Official evidence: https://www.sentry.help/en/articles/13964201-can-i-disable-ip-geolocation-for-gdpr-compliance and https://docs.sentry.io/api/projects/update-a-project/ . SDK IP controls: https://docs.sentry.io/platforms/javascript/configuration/apis/ . Empty geo has no documented suppress-inference guarantee; no fabricated location is used.
 
@@ -64,3 +64,21 @@ Read-only npm audit --package-lock-only --json ran against the current lock and 
 Thirteen affected package names have non-dev lock nodes: @cloudflare/vite-plugin, astro, css-select, css-what, fast-uri, miniflare, semver, svgo, undici, vite, wrangler, ws and zod. Ten are dev-only: @eslint/config-array, @typescript-eslint/eslint-plugin, @typescript-eslint/parser, @typescript-eslint/type-utils, @typescript-eslint/typescript-estree, @typescript-eslint/utils, cross-spawn, eslint, minimatch and typescript-eslint. semver additionally has dev-only nodes. Non-dev dependency classification includes Astro/Cloudflare build tools; it is not proof that each package is reachable in the deployed Worker.
 
 The critical findings are pre-existing cross-spawn (dev-only) and vite (non-dev framework/build graph). High findings are pre-existing @cloudflare/vite-plugin, miniflare, undici, ws and zod. npm reports fixAvailable=true for all 23; exact remediation compatibility and runtime exploitability were not investigated or tested in this bounded attribution. No npm audit fix, upgrade, exploit or PoC was run. These remain material inherited dependency warnings requiring separately scoped remediation, not a clean dependency-security verdict. Raw comparisons and node/version attribution remain in audit-current.json, audit-baseline.json and audit-attribution.json in the retained working proof directory.
+
+## Approved privacy verification completion
+
+The human explicitly approved only the union of city, subdivision, region, country_code and ip_address into ingart/10devs sensitiveFields. The existing list was empty. Only sensitiveFields was submitted in the PUT. Readback is [city, country_code, ip_address, region, subdivision]. Before/after dataScrubber=true, dataScrubberDefaults=true, scrubIPAddresses=false, relayPiiConfig=null and safeFields=[] are unchanged. No other project/account setting, monitor or issue was modified.
+
+The CLI unexpectedly ignored --fields without JSON mode during the initial read, returning a broad project object. This was reported immediately; working snapshots were overwritten with explicit safe-key projections, and no unrelated token value is retained in these snapshots or evidence. No credential-store access occurred. Subsequent verification relies only on selected safe keys, not a broad configuration dump.
+
+The fresh fixture launched 338 seconds after the setting change, within the documented propagation window. Advance notice preceded the actual app-originated server throw and visible browser-button throw. Environment local-setup; release 10devs@setup-1797892549865. Exact fresh events:
+
+- Server eb4c18baa0ee4a678099f3698f525b00, received 2026-12-21 23:35:56 Europe/Warsaw; https://ingart.sentry.io/issues/169970515/ .
+- Browser 7512fbb3e5e648d5841a72db64afa269, received 2026-12-21 23:36:16 Europe/Warsaw; https://ingart.sentry.io/issues/169970594/ .
+- Titles are Error: Sentry setup server error 1797892549865 and Error: Sentry setup browser error 1797892549865.
+
+For both full received events, user id/email/username/IP/name/data are empty; geo.country_code, geo.city and geo.region are exactly [Filtered]. These are redaction placeholders, not actual locations and not removed keys. User tag, request and extra context are absent; synthetic private canaries are absent. An independent read-only MCP cross-check confirmed these exact event IDs and semantics. Historical events remain unchanged and may retain their original network enrichment; no issue was resolved or deleted.
+
+Both fresh warn logs were received, with correlated traces 29d56f15d25e445cad9c64d38a373f16 (server, one span) and ea90d8950e184ad3a4456daf1566c87f (browser, twelve spans). Four detailed log/trace records contain no canaries or populated identity/location fields. CLI reported one missing span-detail warning while the trace itself and remaining spans were present; complete span-detail availability is not claimed.
+
+Focused compiler/privacy tests passed 4/4 again; actual proof build and final blank-DSN build passed. Existing full gates remain valid because only account settings and documentation changed; no implementation/test/config source changed. Temporary route bytes were guarded/restored exactly, ignored runtime files were preserved, preview/proof processes stopped, and no owned test containers/networks remain. All 8/8 plan criteria are now evidenced, with inherited dependency warnings and compiled-stack/production-delivery limitations retained. The new raw proof is in privacy-approved-round under the original retained working directory; safe privacy-setting snapshots remain at its parent. No source-map upload, deployment, publication or main integration occurred.
