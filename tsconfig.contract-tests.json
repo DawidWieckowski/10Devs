@@ -11,6 +11,8 @@
     "noEmitOnError": true
   },
   "include": [
+    "src/lib/observability/**/*.ts",
+    "tests/observability/**/*.test.ts",
     "src/lib/contracts/**/*.ts",
     "src/types/database.ts",
     "tests/contracts/**/*.test.ts",

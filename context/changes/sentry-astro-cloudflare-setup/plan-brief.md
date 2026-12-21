@@ -1,0 +1,3 @@
+# Sentry Astro/Cloudflare setup — brief
+
+Use the approved single ingart/10devs project and shared public DSN. Phase1 establishes exhaustive privacy policy and SDK/context contracts; phase2 instruments client and existing middleware with fake-ingest app proof; phase3 performs notified synthetic external verification, reports exact issues/stack quality, restores triggers and completes regression/review/preservation. Keep Replay/Feedback off, preserve Worker cron/auth/private headers, and sample local traces1.0/production0.1. No source-map upload, deployment, extra monitor, main integration or publication without the separately required permission. See [plan.md](plan.md).

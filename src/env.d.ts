@@ -11,3 +11,7 @@ declare namespace App {
     contractAmendment?: import("./lib/contracts/http").AmendmentFormState;
   }
 }
+
+declare module "cloudflare:workers" {
+  export const env: Record<string, unknown>;
+}

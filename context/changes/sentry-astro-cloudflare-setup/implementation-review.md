@@ -1,0 +1,49 @@
+<!-- IMPL-REVIEW-REPORT -->
+
+# Sentry setup implementation review
+
+Reviewed 2026-12-21 against all three plan phases, including the incomplete external exit. Review used two serial author lenses because no PR/native review was authorized. This is not independent or provider approval.
+
+## Verdict
+
+LOCAL CODE VERIFIED; EXTERNAL RECEIVED-PRIVACY EXIT BLOCKED. Seven of eight plan criteria are evidenced. There are no unresolved local code findings; one material external privacy warning remains open. This is not a global APPROVED verdict.
+
+## Lens 1: Plan drift
+
+- Phase 1 matches: compatible SDK versions pinned by lock; pure exhaustive privacy controls; hostile-data negative assertions and useful event/frame/operation positive controls; compiler and deliberate-break detection.
+- Phase 2 matches: Astro client-only integration; server middleware uses public Cloudflare request wrapper, real adapter cfContext and async context strategy. Existing Auth callback/order/fail-closed behavior and private-response headers are preserved. Custom Worker and scheduled handler are byte-identical to baseline. Runtime fake-ingest and real app proofs exercise init/flush, safe503, logs and traces; original R6 tests are unchanged.
+- Phase 3 partially complete: actual server/browser issues, logs/traces and observed stack quality recorded; temporary routes removed exactly; all local gates, zero residue and preservation verified. Received geo is not suppressed yet, so the final review/privacy criterion remains unchecked. Separate human approval governs the concrete project setting proposal.
+- Planned adaptation: SDK11 uses @sentry/cloudflare/request public subpath and dataCollection settings. Explicit SDK inference-prevention metadata/IP null was added after real received-event evidence exposed ingestion enrichment. No Auth/P2 behavior expansion.
+- No extra account projects, monitors, Replay/Feedback, ledger/archive/CI changes, hosted migrations, main integration, source-map upload or publication.
+
+## Lens 2: Safety, reliability and conventions
+
+Reviewed the complete changed configuration, middleware, environment types, shared policy, tests, package/lock diff and change documentation. Compared preserved middleware behavior with baseline and used existing Node/Playwright/disposable harness conventions.
+
+- Error/log/span/transaction/breadcrumb output is reconstructed from fixed fields and bounded allowlists. No arbitrary provider payload, SQL, entity/customer identifiers, URL/query/header/cookie, raw message/cause or stack variables are retained. Frame file/line positions remain useful; dynamic frame context/function values are omitted.
+- Fixed SDK metadata and null IP sentinel have explicit unit and actual transport assertions. Logs and streamed spans retain SDK privacy envelope semantics. Final received-event geo is a separate open warning, not hidden by local assertions.
+- Browser default session/conversation integrations are removed, Replay/Feedback are absent, sendDefaultPii=false and exhaustive collection categories are disabled. Navigation and console breadcrumbs are sanitized. Trace propagation to downstream services is disabled; local rate1.0, production0.1.
+- Actual SDK request isolation/real execution context is used, not a fake fallback. The test scope does not claim a new concurrency or transaction proof. Expected domain/auth outcomes remain quiet and all previous authorization/privacy/scheduler cases pass.
+- Runtime test finally closes servers/harness; disposable fixture ownership is checked before writes, SMTP is unusable, and all fixtures/fault objects are zero before labelled resource removal. Root runtime configuration is restored.
+- Package changes add only the approved SDK dependency closure and scoped test scripts. Existing dependency advisories are reported rather than silently fixed. No trust/credential-store change is included.
+- No source-map/account deployment action is encoded; SDK upload/release features are disabled. Missing-auth build-plugin warnings are observed, not answered by supplying credentials. Local maps are retained only for authorized local reading.
+
+### F1 — Received network geolocation remains populated
+
+Severity: WARNING. Impact: material external privacy exit.
+Location: received synthetic server/browser event user.geo; exact IDs in execution.md.
+Decision: PENDING HUMAN ACCOUNT-SETTING APPROVAL. SDK controls remove IP/user-tag values, but populated geo remains. Minimum documented proposal is to merge five field names into ingart/10devs sensitiveFields. Existing events are not retroactively cleared; they remain untouched. No setting has been changed. Local commit is explicitly authorized while this warning remains open.
+
+### F2 — Sentry stacks remain compiled without uploaded maps
+
+Severity: OBSERVATION. Impact: known diagnostic-quality limitation.
+Decision: RECORDED LIMIT. Local exact-source reconstruction maps the two throw sites to source lines, but Sentry itself has no uploaded maps/source context. No claim of complete source-map quality. Upload/account changes require separate approval.
+
+### F3 — Scheduled handler outside request instrumentation
+
+Severity: OBSERVATION. Impact: scope boundary.
+Decision: RECORDED LIMIT. Existing custom scheduled Worker function remains unchanged and smoke-tested. No cron monitor or scheduled Sentry capture configuration is claimed.
+
+## Validation and decisions
+
+See execution.md for exact gate counts, valid compiled mutant red/exact restoration/green, issue/event links, retained probe paths and privacy-setting proposal. No test assertions were weakened, no retries/skips added, and no unrelated source was changed. The human authorized retaining the open external warning and committing the locally verified SDK implementation; no main integration or publication is authorized.
