@@ -1,7 +1,7 @@
 ---
 change_id: sentry-astro-cloudflare-setup
 title: Configure privacy-safe Sentry for Astro on Cloudflare Workers
-status: implementing
+status: implemented
 created: 2026-12-17
 updated: 2026-12-21
 archived_at: null

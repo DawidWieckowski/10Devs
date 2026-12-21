@@ -2,7 +2,7 @@
 
 # Sentry setup implementation review
 
-Reviewed 2026-12-21 against all three plan phases, including the incomplete external exit. Review used two serial author lenses because no PR/native review was authorized. This is not independent or provider approval.
+Reviewed 2026-12-21 against all three plan phases, including the subsequently completed external privacy exit. Review used two serial author lenses because no PR/native review was authorized. This is not independent or provider approval.
 
 ## Verdict
 
