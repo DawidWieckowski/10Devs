@@ -6,7 +6,7 @@ Reviewed 2026-12-21 against all three plan phases, including the incomplete exte
 
 ## Verdict
 
-LOCAL CODE VERIFIED; EXTERNAL RECEIVED-PRIVACY EXIT BLOCKED. Seven of eight plan criteria are evidenced. There are no unresolved local code findings; one material external privacy warning remains open. This is not a global APPROVED verdict.
+LOCAL CODE VERIFIED; EXTERNAL RECEIVED-PRIVACY EXIT BLOCKED. Seven of eight plan criteria are evidenced. There are no unresolved local implementation defects; the external privacy warning and inherited dependency advisory warning remain open. This is not a global APPROVED verdict.
 
 ## Lens 1: Plan drift
 
@@ -47,3 +47,8 @@ Decision: RECORDED LIMIT. Existing custom scheduled Worker function remains unch
 ## Validation and decisions
 
 See execution.md for exact gate counts, valid compiled mutant red/exact restoration/green, issue/event links, retained probe paths and privacy-setting proposal. No test assertions were weakened, no retries/skips added, and no unrelated source was changed. The human authorized retaining the open external warning and committing the locally verified SDK implementation; no main integration or publication is authorized.
+
+### F4 — Inherited dependency advisories remain unresolved
+
+Severity: WARNING. Impact: separately scoped dependency remediation.
+Decision: RECORDED, NOT REMEDIATED. Read-only exact-baseline/current audits both show the same 23 affected packages/versions (16 moderate, 5 high, 2 critical); no new Sentry normal/optional closure finding or dev-to-production promotion. Thirteen package names appear in non-dev graphs, ten only in dev; graph membership is not deployed reachability proof. npm reports fixes for all, but compatibility/runtime exposure is not assessed here. No upgrades or audit fix were authorized/performed. See execution.md for package attribution. This inherited warning prevents any claim of zero material dependency risk.
