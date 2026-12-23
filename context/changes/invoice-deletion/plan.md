@@ -107,9 +107,9 @@ Track allocated resources before uncertain responses; release owned request/DB h
 
 #### Automated
 
-- [x] 2.1 Repository/API tests prove exact permitted command, authorization/origin/field/revision rejection and private safe status/error mapping.
-- [x] 2.2 Deleted reads and presentation preserve identity, snapshot and period; edit/regenerate/approve/replace remain unavailable through direct APIs.
-- [x] 2.3 Compiler and scoped lint pass without weakening existing R6 output/privacy or invoice tests.
+- [x] 2.1 Repository/API tests prove exact permitted command, authorization/origin/field/revision rejection and private safe status/error mapping. — 979b0c5
+- [x] 2.2 Deleted reads and presentation preserve identity, snapshot and period; edit/regenerate/approve/replace remain unavailable through direct APIs. — 979b0c5
+- [x] 2.3 Compiler and scoped lint pass without weakening existing R6 output/privacy or invoice tests. — 979b0c5
 
 ### Phase 3: Confirmation and restoration UI
 

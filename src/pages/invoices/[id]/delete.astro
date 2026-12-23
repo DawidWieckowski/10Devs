@@ -1,0 +1,72 @@
+---
+import Layout from "@/layouts/Layout.astro";
+import Topbar from "@/components/Topbar.astro";
+import { buttonVariants } from "@/components/ui/button";
+import { createClient } from "@/lib/supabase";
+import { getInvoice, getInvoiceSuccessor } from "@/lib/invoices/repository";
+import { invoiceDetail } from "@/lib/invoices/http";
+import { invoiceEntries } from "@/lib/invoices/presentation";
+const id = Astro.params.id ?? "";
+const client = createClient(Astro.request.headers, Astro.cookies);
+const detail = await invoiceDetail(id, (value) =>
+  client ? getInvoice(client, value) : Promise.resolve({ kind: "unavailable" }),
+);
+const invoice = detail.invoice;
+const successor = invoice && client ? await getInvoiceSuccessor(client, id) : null;
+const eligible =
+  invoice &&
+  ["unapproved", "deleted"].includes(invoice.status) &&
+  !invoice.replaces_invoice_id &&
+  successor?.kind === "success" &&
+  !successor.value;
+const restore = invoice?.status === "deleted";
+Astro.response.status = !invoice ? detail.status : successor?.kind !== "success" ? 503 : eligible ? 200 : 409;
+Astro.response.headers.set("Cache-Control", "private, no-store");
+---
+
+<Layout title={restore ? "Review invoice restoration" : "Review invoice deletion"}>
+  <div class="dark min-h-screen bg-background px-4 py-6 text-foreground">
+    <main class="mx-auto max-w-3xl">
+      <Topbar />
+      <h1 class="mb-4 text-3xl font-bold">{restore ? "Review invoice restoration" : "Review invoice deletion"}</h1>
+      <a class="mb-5 inline-block underline" href={"/invoices/" + id}>
+        Back to invoice
+      </a>
+      {eligible ? (
+        <>
+          <p class="mb-5 rounded-lg border border-border p-4" role="note">
+            {restore
+              ? "Restoration returns this same saved invoice to unapproved. Its financial snapshot stays unchanged."
+              : "Deletion is reversible. This saved invoice becomes read-only; its identity, financial snapshot and period reservation remain intact."}
+            Future contract billing continues unchanged. Nothing changes until you confirm.
+          </p>
+          <dl class="divide-y divide-border rounded-lg border border-border bg-card px-5 text-card-foreground">
+            {invoiceEntries(invoice).map(([label, value]) => (
+              <div class="grid gap-1 py-3 sm:grid-cols-2">
+                <dt class="font-semibold">{label}</dt>
+                <dd class="break-words whitespace-pre-wrap">{value}</dd>
+              </div>
+            ))}
+          </dl>
+          <form method="POST" action={"/api/invoices/" + id + "/deletion"} class="mt-5 flex flex-wrap gap-3">
+            <input type="hidden" name="expected_revision" value={invoice.revision} />
+            <input type="hidden" name="action" value={restore ? "restore" : "delete"} />
+            <button type="submit" class:list={buttonVariants()}>
+              {restore ? "Confirm restoration" : "Confirm deletion"}
+            </button>
+            <a class:list={buttonVariants({ variant: "outline" })} href={"/invoices/" + id}>
+              Cancel
+            </a>
+          </form>
+        </>
+      ) : (
+        <p role="alert">
+          {detail.message ??
+            (successor?.kind !== "success"
+              ? "Invoice history is temporarily unavailable. Reload to try again."
+              : "Only unapproved invoices outside replacement chains can be deleted or restored.")}
+        </p>
+      )}
+    </main>
+  </div>
+</Layout>

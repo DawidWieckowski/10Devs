@@ -9,6 +9,8 @@ setup("sign in through the real UI and save isolated sessions", async ({ page })
       page,
       index === 0 ? { email: requiredEnv("E2E_USERNAME"), password: requiredEnv("E2E_PASSWORD") } : account,
     );
-    await page.context().storageState({ path: `playwright/.auth/${["user", "second", "replacement"][index]}.json` });
+    await page
+      .context()
+      .storageState({ path: `playwright/.auth/${["user", "second", "replacement", "deletion"][index]}.json` });
   }
 });

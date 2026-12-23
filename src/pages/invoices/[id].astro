@@ -12,7 +12,13 @@ const detail = await invoiceDetail(id, (value) =>
   client ? getInvoice(client, value) : Promise.resolve({ kind: "unavailable" }),
 );
 const invoice = detail.invoice;
-const successor = invoice?.status === "cancelled" && client ? await getInvoiceSuccessor(client, id) : null;
+const successor = invoice && client ? await getInvoiceSuccessor(client, id) : null;
+const canDelete =
+  invoice &&
+  ["unapproved", "deleted"].includes(invoice.status) &&
+  !invoice.replaces_invoice_id &&
+  successor?.kind === "success" &&
+  !successor.value;
 Astro.response.status = detail.status;
 Astro.response.headers.set("Cache-Control", "private, no-store");
 ---
@@ -66,6 +72,19 @@ Astro.response.headers.set("Cache-Control", "private, no-store");
             <p class="mt-5">
               <a class:list={buttonVariants({ variant: "outline" })} href={"/invoices/" + id + "/replace"}>
                 Cancel and replace invoice
+              </a>
+            </p>
+          )}
+          {invoice.status === "deleted" && (
+            <p class="mt-4" role="note">
+              This invoice is logically deleted and read-only. Its saved period remains reserved. Future contract
+              billing continues unchanged.
+            </p>
+          )}
+          {canDelete && (
+            <p class="mt-5">
+              <a class:list={buttonVariants({ variant: "outline" })} href={"/invoices/" + id + "/delete"}>
+                {invoice.status === "deleted" ? "Restore invoice" : "Delete invoice"}
               </a>
             </p>
           )}

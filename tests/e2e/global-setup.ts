@@ -10,7 +10,7 @@ export default async function setup() {
   const accounts: { id: string; email: string; password: string }[] = [];
   // Persist after each creation so teardown can recover from partial setup.
   writeFileSync("playwright/.auth/accounts.json", JSON.stringify(accounts));
-  for (let index = 0; index < 3; index++) {
+  for (let index = 0; index < 4; index++) {
     const email = `e2e-${randomUUID()}@example.test`,
       password = `Local-${randomUUID()}!`;
     const result = await admin.auth.admin.createUser({ email, password, email_confirm: true });
