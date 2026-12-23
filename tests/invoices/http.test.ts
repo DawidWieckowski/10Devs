@@ -13,9 +13,143 @@ import {
   regenerationPreview,
   submitInvoiceEdit,
   submitInvoiceRegeneration,
+  submitInvoiceDeletion,
 } from "../../src/lib/invoices/http.js";
-import { cancelAndReplaceInvoice, type Invoice } from "../../src/lib/invoices/repository.js";
+import { cancelAndReplaceInvoice, setInvoiceDeleted, type Invoice } from "../../src/lib/invoices/repository.js";
 import type { InsuranceContract } from "../../src/lib/contracts/repository.js";
+
+void test("deletion API strictly validates the command and preserves safe private mappings", async (t) => {
+  const diagnostic = t.mock.method(console, "error", () => undefined);
+  const command = (body: string, origin = "http://localhost") =>
+    new Request(`http://localhost/api/invoices/${id}/deletion`, {
+      method: "POST",
+      headers: { Origin: origin, "Content-Type": "application/x-www-form-urlencoded" },
+      body,
+    });
+  let calls = 0;
+  const mutate = (value: string, revision: number, requested: boolean) => {
+    calls++;
+    assert.equal(value, id);
+    assert.equal(revision, 3);
+    assert.equal(requested, true);
+    return Promise.resolve({ kind: "deleted" as const });
+  };
+  assert.equal(
+    (await submitInvoiceDeletion(command("action=delete&expected_revision=3"), null, id, mutate)).status,
+    401,
+  );
+  assert.equal(
+    (await submitInvoiceDeletion(command("action=delete&expected_revision=3", "http://elsewhere"), user, id, mutate))
+      .status,
+    403,
+  );
+  for (const body of [
+    "action=purge&expected_revision=3",
+    "action=delete&action=restore&expected_revision=3",
+    "action=delete&expected_revision=-1",
+    "action=delete&expected_revision=3&status=approved",
+  ])
+    assert.equal((await submitInvoiceDeletion(command(body), user, id, mutate)).status, 422);
+  assert.equal(calls, 0);
+  const saved = await submitInvoiceDeletion(command("action=delete&expected_revision=3"), user, id, mutate);
+  assert.equal(saved.status, 303);
+  assert.equal(saved.headers.get("location"), `/invoices/${id}`);
+  assert.equal(saved.headers.get("cache-control"), "private, no-store");
+  for (const kind of ["restored", "already_deleted", "already_active"] as const) {
+    const response = await submitInvoiceDeletion(command("action=restore&expected_revision=3"), user, id, () =>
+      Promise.resolve({ kind }),
+    );
+    assert.equal(response.status, 303);
+    assert.equal(response.headers.get("location"), `/invoices/${id}`);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+  }
+  for (const [kind, status] of [
+    ["stale", 409],
+    ["not_eligible", 409],
+    ["missing", 404],
+    ["invalid", 422],
+    ["unavailable", 503],
+  ] as const) {
+    const response = await submitInvoiceDeletion(command("action=delete&expected_revision=3"), user, id, () =>
+      Promise.resolve({ kind }),
+    );
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get("cache-control"), "private, no-store");
+  }
+  const response = await submitInvoiceDeletion(
+    command("action=restore&expected_revision=3"),
+    user,
+    id,
+    (_id, _revision, requested) => {
+      assert.equal(requested, false);
+      return Promise.reject(new Error("PRIVATE-PROVIDER-CANARY"));
+    },
+  );
+  assert.equal(response.status, 503);
+  assert.doesNotMatch(await response.text(), /PRIVATE-PROVIDER-CANARY/);
+  assert.deepEqual(
+    diagnostic.mock.calls.map((call): unknown => JSON.parse(String(call.arguments[0]))),
+    [{ event: "invoice_deletion_failed", operation: "set_invoice_deleted", category: "unexpected_exception" }],
+  );
+});
+
+void test("deletion repository accepts only known RPC results and emits no provider data", async (t) => {
+  const diagnostic = t.mock.method(console, "error", () => undefined);
+  let payload: unknown;
+  const client = createClient<Database>("http://localhost", "synthetic-public-key", {
+    global: {
+      fetch: (_url, init) => {
+        const body = init?.body;
+        assert.ok(typeof body === "string");
+        payload = JSON.parse(body);
+        return Promise.resolve(
+          new Response(JSON.stringify("deleted"), { status: 200, headers: { "Content-Type": "application/json" } }),
+        );
+      },
+    },
+  });
+  assert.deepEqual(await setInvoiceDeleted(client, id, 3, true), { kind: "deleted" });
+  assert.deepEqual(payload, { invoice_id: id, expected_revision: 3, delete_requested: true });
+  assert.equal(diagnostic.mock.callCount(), 0);
+  const malformed = createClient<Database>("http://localhost", "synthetic-public-key", {
+    global: {
+      fetch: () =>
+        Promise.resolve(
+          new Response(JSON.stringify({ message: "PRIVATE-PROVIDER-CANARY" }), {
+            status: 200,
+            headers: { "Content-Type": "application/json" },
+          }),
+        ),
+    },
+  });
+  assert.deepEqual(await setInvoiceDeleted(malformed, id, 3, false), { kind: "unavailable" });
+  assert.deepEqual(
+    diagnostic.mock.calls.map((call): unknown => JSON.parse(String(call.arguments[0]))),
+    [{ event: "invoice_deletion_failed", operation: "set_invoice_deleted", category: "invalid_response" }],
+  );
+  const provider = createClient<Database>("http://localhost", "synthetic-public-key", {
+    global: {
+      fetch: () =>
+        Promise.resolve(
+          new Response(
+            JSON.stringify({
+              message: "PRIVATE-PROVIDER-CANARY",
+              details: "PRIVATE-SQL-CANARY",
+              code: "PRIVATE-TOKEN-CANARY",
+            }),
+            { status: 503, headers: { "Content-Type": "application/json" } },
+          ),
+        ),
+    },
+  });
+  assert.deepEqual(await setInvoiceDeleted(provider, id, 3, true), { kind: "unavailable" });
+  assert.deepEqual(JSON.parse(String(diagnostic.mock.calls[1].arguments[0])), {
+    event: "invoice_deletion_failed",
+    operation: "set_invoice_deleted",
+    category: "rpc_error",
+  });
+  assert.doesNotMatch(JSON.stringify(diagnostic.mock.calls.map((call) => call.arguments)), /PRIVATE-|12345678/);
+});
 
 const id = "12345678-1234-4234-8234-123456789abc";
 const contractId = "12345678-1234-4234-8234-123456789def";

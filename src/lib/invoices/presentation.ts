@@ -38,7 +38,9 @@ export function invoiceEntries(invoice: Invoice): [string, string][] {
           ? "Unapproved"
           : invoice.status === "cancelled"
             ? "Cancelled"
-            : "Unavailable",
+            : invoice.status === "deleted"
+              ? "Deleted"
+              : "Unavailable",
     ],
     ["Customer name", invoice.customer_name],
     ["Postal address", invoice.customer_address],

@@ -28,6 +28,17 @@ const invoice: Invoice = {
   amount: "9999999999.99",
   currency: "PLN",
 };
+void test("deleted first-period presentation retains the saved identity and snapshot", () => {
+  const deleted = { ...invoice, status: "deleted" };
+  assert.deepEqual(firstInvoiceState({ kind: "success", value: deleted }, "2099-01-01"), {
+    kind: "ready",
+    invoice: deleted,
+  });
+  assert.deepEqual(
+    invoiceEntries(deleted),
+    invoiceEntries(invoice).map(([label, value]) => [label, label === "Status" ? "Deleted" : value]),
+  );
+});
 void test("ready presentation uses every persisted invoice snapshot and exact amount", () => {
   const state = firstInvoiceState({ kind: "success", value: invoice }, "2099-01-01");
   assert.equal(state.kind, "ready");

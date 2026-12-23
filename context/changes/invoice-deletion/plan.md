@@ -99,9 +99,9 @@ Track allocated resources before uncertain responses; release owned request/DB h
 
 #### Automated
 
-- [x] 1.1 Fresh owned backend, binding/identity guards and current migrations pass; unrelated runtime remains exact.
-- [x] 1.2 Persistence proves eligible delete/restore and repeat/stale handling, immutable business/history/approval/link state and audit cardinality; anonymous/direct/ineligible operations fail.
-- [x] 1.3 Legal outcomes under simultaneous deletion/restoration/approval requests preserve state invariants; scheduler catch-up retains the deleted period and creates later periods exactly as before.
+- [x] 1.1 Fresh owned backend, binding/identity guards and current migrations pass; unrelated runtime remains exact. — 0ec1fc1
+- [x] 1.2 Persistence proves eligible delete/restore and repeat/stale handling, immutable business/history/approval/link state and audit cardinality; anonymous/direct/ineligible operations fail. — 0ec1fc1
+- [x] 1.3 Legal outcomes under simultaneous deletion/restoration/approval requests preserve state invariants; scheduler catch-up retains the deleted period and creates later periods exactly as before. — 0ec1fc1
 
 ### Phase 2: Repository, API and read model
 

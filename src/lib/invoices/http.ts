@@ -1,9 +1,16 @@
 import { anonymousCrmResponse } from "../contracts/http.js";
 import type { InsuranceContract, ReadResult } from "../contracts/repository.js";
 import { isUuid } from "../contracts/validation.js";
-import type { Invoice, InvoiceMutationResult, InvoiceApprovalResult, InvoiceReplacementResult } from "./repository.js";
+import type {
+  Invoice,
+  InvoiceMutationResult,
+  InvoiceApprovalResult,
+  InvoiceReplacementResult,
+  InvoiceDeletionResult,
+} from "./repository.js";
 import { replacementInvoice } from "./presentation.js";
 import { reportReplacementFailure } from "./replacement-diagnostics.js";
+import { reportInvoiceDeletionFailure } from "./deletion-diagnostics.js";
 import {
   invoiceEditableFields,
   validInvoiceRevision,
@@ -33,6 +40,55 @@ type RegenerationResponse = { response: Response; form?: never } | { form: Invoi
 type Edit = (id: string, revision: number, fields: InvoiceFields) => Promise<InvoiceMutationResult>;
 type Regenerate = (id: string, revision: number, contractRevision: number) => Promise<InvoiceMutationResult>;
 const headers = { "Cache-Control": "private, no-store" };
+export async function submitInvoiceDeletion(
+  request: Request,
+  userId: string | null,
+  id: string,
+  mutate: (id: string, revision: number, requested: boolean) => Promise<InvoiceDeletionResult>,
+): Promise<Response> {
+  const denied = boundary(request, userId, id);
+  if (denied) return denied;
+  let command;
+  try {
+    command = await readForm(request, ["action", "expected_revision"]);
+  } catch {
+    return Response.json({ error: "Reload the invoice review before submitting." }, { status: 400, headers });
+  }
+  const expected = revision(command.raw.expected_revision);
+  if (
+    command.unknown ||
+    expected === null ||
+    !["delete", "restore"].includes(String(command.raw.action)) ||
+    typeof command.raw.action !== "string"
+  )
+    return Response.json({ error: "Reload the invoice review before submitting." }, { status: 422, headers });
+  let result: InvoiceDeletionResult;
+  try {
+    result = await mutate(id, expected, command.raw.action === "delete");
+  } catch {
+    reportInvoiceDeletionFailure("unexpected_exception");
+    result = { kind: "unavailable" };
+  }
+  switch (result.kind) {
+    case "deleted":
+    case "restored":
+    case "already_deleted":
+    case "already_active":
+      return saved(id);
+    case "missing":
+      return missing();
+    case "stale":
+    case "not_eligible":
+      return Response.json(
+        { error: "This invoice cannot be changed from that review. Reload its details." },
+        { status: 409, headers },
+      );
+    case "invalid":
+      return Response.json({ error: "Reload the invoice review before submitting." }, { status: 422, headers });
+    default:
+      return Response.json({ error: "Invoice storage is temporarily unavailable." }, { status: 503, headers });
+  }
+}
 function saved(id: string): Response {
   return new Response(null, { status: 303, headers: { ...headers, Location: "/invoices/" + id } });
 }
