@@ -115,15 +115,15 @@ Track allocated resources before uncertain responses; release owned request/DB h
 
 #### Automated
 
-- [x] 3.1 Built application UI verifies review/Back/delete, reload/read-only action absence, same-identity restore and contract/history navigation with real API/DB fixtures.
-- [x] 3.2 Supported desktop browser evidence is recorded; no unsupported mobile claim, no shared/retained fixtures or hardcoded waits, and owned cleanup is asserted.
-- [x] 3.3 Existing copy-draft and replacement E2E scenarios remain green alongside the new scenario; retries/skips do not mask failures.
+- [x] 3.1 Built application UI verifies review/Back/delete, reload/read-only action absence, same-identity restore and contract/history navigation with real API/DB fixtures. — 4a32e3c
+- [x] 3.2 Supported desktop browser evidence is recorded; no unsupported mobile claim, no shared/retained fixtures or hardcoded waits, and owned cleanup is asserted. — 4a32e3c
+- [x] 3.3 Existing copy-draft and replacement E2E scenarios remain green alongside the new scenario; retries/skips do not mask failures. — 4a32e3c
 
 ### Phase 4: Sensitivity, regressions, review and closeout
 
 #### Automated
 
 - [x] 4.1 Meaningful valid feature-specific business red and exact source/DB restoration followed by fresh focused green are documented.
-- [ ] 4.2 Final compiler, invoice/contract regressions, replacement smoke, Astro check, lint/build and appropriate E2E results pass on final bytes with blank/fake telemetry; counts are actual, not assumed.
-- [ ] 4.3 Full serial implementation review covers phases 1–4 with no unresolved material findings; disclose no independent/native/provider approval.
-- [ ] 4.4 Scoped local commits, exact main/Builder/paused-Phase3/archive/index/runtime/ref preservation and zero owned fixture/service/probe residue are verified.
+- [x] 4.2 Final compiler, invoice/contract regressions, replacement smoke, Astro check, lint/build and appropriate E2E results pass on final bytes with blank/fake telemetry; counts are actual, not assumed.
+- [x] 4.3 Full serial implementation review covers phases 1–4 with no unresolved material findings; disclose no independent/native/provider approval.
+- [x] 4.4 Scoped local commits, exact main/Builder/paused-Phase3/archive/index/runtime/ref preservation and zero owned fixture/service/probe residue are verified.
