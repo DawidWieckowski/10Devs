@@ -4,6 +4,7 @@ import { isUuid, normalizeAmount } from "../contracts/validation.js";
 import type { ReadResult } from "../contracts/repository.js";
 import { validInvoiceRevision, validateInvoiceFields, type InvoiceErrors } from "./validation.js";
 import { reportReplacementFailure } from "./replacement-diagnostics.js";
+import { reportInvoiceDeletionFailure } from "./deletion-diagnostics.js";
 
 type Row = Database["public"]["Tables"]["invoices"]["Row"];
 export type Invoice = Omit<Row, "amount"> & { amount: string };
@@ -140,6 +141,56 @@ export async function regenerateInvoice(
 
 export interface InvoiceApprovalResult {
   kind: "approved" | "already_approved" | "not_approvable" | "stale" | "missing" | "invalid" | "unavailable";
+}
+
+export interface InvoiceDeletionResult {
+  kind:
+    | "deleted"
+    | "restored"
+    | "already_deleted"
+    | "already_active"
+    | "not_eligible"
+    | "stale"
+    | "missing"
+    | "invalid"
+    | "unavailable";
+}
+
+export async function setInvoiceDeleted(
+  client: SupabaseClient<Database>,
+  id: string,
+  revision: number,
+  requested: boolean,
+): Promise<InvoiceDeletionResult> {
+  if (!isUuid(id) || !validInvoiceRevision(revision) || typeof requested !== "boolean") return { kind: "invalid" };
+  try {
+    const { data, error, status } = await client.rpc("set_invoice_deleted", {
+      invoice_id: id,
+      expected_revision: revision,
+      delete_requested: requested,
+    });
+    if (error) {
+      reportInvoiceDeletionFailure(status === 0 ? "transport_error" : "rpc_error");
+      return { kind: "unavailable" };
+    }
+    switch (data) {
+      case "deleted":
+      case "restored":
+      case "already_deleted":
+      case "already_active":
+      case "not_eligible":
+      case "stale":
+      case "missing":
+      case "invalid":
+        return { kind: data };
+      default:
+        reportInvoiceDeletionFailure("invalid_response");
+        return { kind: "unavailable" };
+    }
+  } catch {
+    reportInvoiceDeletionFailure("unexpected_exception");
+    return { kind: "unavailable" };
+  }
 }
 
 export async function approveInvoice(

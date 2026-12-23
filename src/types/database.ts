@@ -151,6 +151,10 @@ export interface Database {
     };
     Views: Record<string, never>;
     Functions: {
+      set_invoice_deleted: {
+        Args: { invoice_id: string; expected_revision: number; delete_requested: boolean };
+        Returns: string;
+      };
       cancel_and_replace_invoice: {
         Args: { invoice_id: string; expected_revision: number };
         Returns: { kind: string; replacement_id?: string };

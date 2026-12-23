@@ -13,6 +13,7 @@ import {
   getInvoice,
   editInvoice,
   regenerateInvoice,
+  setInvoiceDeleted,
 } from "../../.test-build/src/lib/invoices/repository.js";
 import { invoiceEditableFields } from "../../.test-build/src/lib/invoices/validation.js";
 
@@ -603,6 +604,140 @@ function databaseMillis() {
 function assertBusinessSnapshot(actual, expected, message) {
   for (const [field, value] of Object.entries(expected)) assert.deepEqual(actual[field], value, `${message}: ${field}`);
 }
+
+async function deletion(client, id, revision, requested) {
+  const result = await setInvoiceDeleted(client, id, revision, requested);
+  assert.notEqual(result.kind, "unavailable", "Invoice lifecycle repository must return a known result");
+  return result.kind;
+}
+
+void test("invoice deletion preserves its snapshot and period reservation while later billing continues", async () => {
+  const contract = await save(input({ amount: "12.34", end_date: "2020-03-31" }));
+  const original = observedRecord("public.invoices", (await read(contract.id)).id);
+  const history = contractAndHistory(contract.id);
+  assert.equal(await deletion(accounts[1].client, original.id, 9, true), "stale");
+  assert.deepEqual(observedRecord("public.invoices", original.id), original);
+  const beforeDelete = databaseMillis();
+  assert.equal(await deletion(accounts[1].client, original.id, 0, true), "deleted");
+  const afterDelete = databaseMillis();
+  const removed = observedRecord("public.invoices", original.id);
+  assert.equal(removed.status, "deleted");
+  assert.equal(removed.revision, 1);
+  for (const [field, value] of Object.entries(original))
+    if (!["status", "revision"].includes(field)) assert.deepEqual(removed[field], value, field);
+  assert.equal(await deletion(accounts[0].client, original.id, 0, true), "already_deleted");
+  assert.deepEqual(observedRecord("public.invoices", original.id), removed);
+  assert.equal((await approveInvoice(accounts[0].client, original.id, 1)).kind, "not_approvable");
+  assert.equal((await editInvoice(accounts[0].client, original.id, 1, editable(original))).kind, "not_editable");
+  assert.equal((await regenerateInvoice(accounts[0].client, original.id, 1, 0)).kind, "not_editable");
+  assert.equal((await cancelAndReplaceInvoice(accounts[0].client, original.id, 1)).kind, "not_approved");
+  assert.equal((await admin.rpc("generate_due_invoices", { scheduled_at: "2020-03-31T12:00:00Z" })).error, null);
+  assert.equal((await admin.rpc("generate_due_first_invoices", { scheduled_at: "2020-03-31T12:00:00Z" })).error, null);
+  const rows = await admin
+    .from("invoices")
+    .select("id,due_date,status")
+    .eq("contract_id", contract.id)
+    .order("due_date");
+  assert.equal(rows.error, null);
+  assert.deepEqual(
+    rows.data.map((r) => [r.due_date, r.status]),
+    [
+      ["2020-01-31", "deleted"],
+      ["2020-02-29", "unapproved"],
+      ["2020-03-31", "unapproved"],
+    ],
+  );
+  assert.equal(rows.data[0].id, original.id);
+  assert.equal((await read(contract.id)).id, original.id);
+  assert.deepEqual(contractAndHistory(contract.id), history);
+  assert.equal(await deletion(accounts[0].client, original.id, 0, false), "stale");
+  const beforeRestore = databaseMillis();
+  assert.equal(await deletion(accounts[0].client, original.id, 1, false), "restored");
+  const afterRestore = databaseMillis();
+  const restored = observedRecord("public.invoices", original.id);
+  assert.deepEqual(restored, { ...original, revision: 2 });
+  assert.equal(await deletion(accounts[1].client, original.id, 1, false), "already_active");
+  assert.deepEqual(observedRecord("public.invoices", original.id), restored);
+  assert.equal(await deletion(accounts[1].client, original.id, 0, true), "stale");
+  assert.deepEqual(observedRecord("public.invoices", original.id), restored);
+  assert.equal(
+    invoiceSql(`select count(*) from public.invoice_lifecycle_events where invoice_id='${original.id}';`).trim(),
+    "2",
+  );
+  const events = JSON.parse(
+    invoiceSql(
+      `select json_agg(e order by revision) from public.invoice_lifecycle_events e where invoice_id='${original.id}';`,
+    ),
+  );
+  assert.deepEqual(
+    events.map((e) => [e.revision, e.action, e.actor_id]),
+    [
+      [1, "deleted", accounts[1].id],
+      [2, "restored", accounts[0].id],
+    ],
+  );
+  assert.ok(Date.parse(events[0].occurred_at) >= beforeDelete && Date.parse(events[0].occurred_at) <= afterDelete);
+  assert.ok(Date.parse(events[1].occurred_at) >= beforeRestore && Date.parse(events[1].occurred_at) <= afterRestore);
+  assert.ok((await accounts[0].client.from("invoice_lifecycle_events").insert({ invoice_id: original.id })).error);
+});
+
+void test("invoice deletion rejects anonymous direct approved cancelled and replacement-chain mutations", async () => {
+  const { contract, approved } = await approvedAmendedFixture();
+  const baseline = fixtureStateText(contract.id, approved.id);
+  assert.equal(await deletion(accounts[1].client, approved.id, approved.revision, true), "not_eligible");
+  assert.equal(fixtureStateText(contract.id, approved.id), baseline);
+  assert.ok(
+    (
+      await anonymous.rpc("set_invoice_deleted", {
+        invoice_id: approved.id,
+        expected_revision: 0,
+        delete_requested: true,
+      })
+    ).error,
+  );
+  assert.ok((await accounts[0].client.from("invoices").update({ status: "deleted" }).eq("id", approved.id)).error);
+  const replacement = await cancelAndReplaceInvoice(accounts[1].client, approved.id, approved.revision);
+  assert.equal(replacement.kind, "replaced");
+  const history = fixtureStateText(contract.id, approved.id);
+  assert.equal(await deletion(accounts[0].client, approved.id, approved.revision + 1, true), "not_eligible");
+  assert.equal(await deletion(accounts[0].client, replacement.replacementId, 0, true), "not_eligible");
+  assert.equal(await deletion(accounts[0].client, replacement.replacementId, 0, false), "not_eligible");
+  assert.equal(fixtureStateText(contract.id, approved.id), history);
+  assert.equal(await deletion(accounts[0].client, randomUUID(), 0, true), "missing");
+  assert.equal(await deletion(accounts[0].client, approved.id, -1, true), "invalid");
+});
+
+void test("competing invoice delete restore and approval calls retain legal state and one lifecycle effect", async () => {
+  const contract = await save();
+  const original = await read(contract.id);
+  const results = await Promise.all(accounts.map((a) => deletion(a.client, original.id, 0, true)));
+  assert.deepEqual(results.sort(), ["already_deleted", "deleted"]);
+  assert.equal(
+    invoiceSql(`select count(*) from public.invoice_lifecycle_events where invoice_id='${original.id}';`).trim(),
+    "1",
+  );
+  const restored = await Promise.all(accounts.map((a) => deletion(a.client, original.id, 1, false)));
+  assert.deepEqual(restored.sort(), ["already_active", "restored"]);
+  const opposite = await Promise.all([
+    deletion(accounts[0].client, original.id, 2, true),
+    deletion(accounts[1].client, original.id, 2, false),
+  ]);
+  assert.equal(opposite[0], "deleted");
+  assert.ok(["already_active", "stale"].includes(opposite[1]));
+  assert.equal((await invoiceById(original.id)).status, "deleted");
+  assert.equal(await deletion(accounts[0].client, original.id, 3, false), "restored");
+  const race = await Promise.all([
+    deletion(accounts[0].client, original.id, 4, true),
+    approveInvoice(accounts[1].client, original.id, 4),
+  ]);
+  const saved = await invoiceById(original.id);
+  assert.ok(["deleted", "approved"].includes(saved.status));
+  assert.equal(saved.revision, 5);
+  assert.ok(
+    (race[0] === "deleted" && race[1].kind === "not_approvable") ||
+      (race[0] === "not_eligible" && race[1].kind === "approved"),
+  );
+});
 
 async function approvedAmendedFixture() {
   // These business oracles are authored before writes, independently of RPC output/allowlists.
