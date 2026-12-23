@@ -1,7 +1,7 @@
 ---
 change_id: invoice-deletion
 title: Delete eligible invoices while preserving financial history
-status: implemented
+status: impl_reviewed
 created: 2026-12-23
 updated: 2026-12-23
 archived_at: null

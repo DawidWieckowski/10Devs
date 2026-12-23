@@ -123,7 +123,7 @@ Track allocated resources before uncertain responses; release owned request/DB h
 
 #### Automated
 
-- [x] 4.1 Meaningful valid feature-specific business red and exact source/DB restoration followed by fresh focused green are documented.
-- [x] 4.2 Final compiler, invoice/contract regressions, replacement smoke, Astro check, lint/build and appropriate E2E results pass on final bytes with blank/fake telemetry; counts are actual, not assumed.
-- [x] 4.3 Full serial implementation review covers phases 1–4 with no unresolved material findings; disclose no independent/native/provider approval.
-- [x] 4.4 Scoped local commits, exact main/Builder/paused-Phase3/archive/index/runtime/ref preservation and zero owned fixture/service/probe residue are verified.
+- [x] 4.1 Meaningful valid feature-specific business red and exact source/DB restoration followed by fresh focused green are documented. — 935003a
+- [x] 4.2 Final compiler, invoice/contract regressions, replacement smoke, Astro check, lint/build and appropriate E2E results pass on final bytes with blank/fake telemetry; counts are actual, not assumed. — 935003a
+- [x] 4.3 Full serial implementation review covers phases 1–4 with no unresolved material findings; disclose no independent/native/provider approval. — 935003a
+- [x] 4.4 Scoped local commits, exact main/Builder/paused-Phase3/archive/index/runtime/ref preservation and zero owned fixture/service/probe residue are verified. — 935003a
