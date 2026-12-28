@@ -88,3 +88,52 @@ No paid plan was activated by this run. Subscription inspection was not authoriz
 ### Recovery target
 
 This is the first application publication, not an upgrade from a previous good application version. On a severe access/configuration issue, disable its workers.dev route in the Cloudflare dashboard until corrected. For future publications retain version 1a707593-7733-4f07-b3e5-69eb11c97f4f as this verified baseline; code rollback does not revert database or authentication settings.
+
+
+## CRM release — 27 December 2026
+
+This section supersedes the earlier starter-only deployment limitations. The historical notes above remain as an execution record.
+
+### Released artifact and configuration
+
+- Source revision: `410797a28126942bf14f6da7b30b9ead732984c5`; application source, migrations and dependencies were not changed for this deployment.
+- Sign-in: https://10-devs.ingart.workers.dev/auth/signin. The root page retains the source starter homepage; it is not the CRM entry point.
+- Worker `10-devs`, version `387c61d3-fd66-428b-a613-acf5e6ea03a7`, received 100% of traffic at 23:17:12 CET on 27 December 2026 (22:17:12 UTC).
+- The built upload and provider version readback both retain the custom `fetch` and `scheduled` handlers. Private/no-store responses remain intact.
+- Required secret binding names are `SUPABASE_URL`, `SUPABASE_KEY` and `SUPABASE_SERVICE_ROLE_KEY`. Values were supplied through normal provider tooling and were not committed or printed.
+- Initial release explicitly disabled cron. After the acceptance checks and an independently read zero backlog, the provider accepted `*/5 * * * *`. Actual invocation verification is recorded separately below.
+- Sentry is disabled with an empty public DSN. No synthetic Sentry events or source maps were uploaded. This release does not establish production Sentry delivery.
+- Source-map upload is disabled. A version-specific preview URL returned HTTP 404; provider version metadata nevertheless reports `has_preview=true`, so that metadata flag is not claimed to be false.
+- Supabase Auth Site URL was already the exact deployed HTTPS origin; no Auth URL change was needed. Provider signup remains closed. The existing user's authority was not changed; assigning a real administrator still requires an explicitly identified account.
+
+### Recovery and migration gate
+
+- Before production SQL, schema, managed schema, role settings and data were exported using the normal Supabase CLI into an access-restricted private temporary directory. They include the existing Auth account and are not repository files or public artifacts.
+- Recovery location: `%TEMP%/10devs-final-release-bd76dc0028c74bae97e22a9d106ccf25`. Retain its restricted backup exports for recovery; do not publish them.
+- A fresh owned PostgreSQL 17.6 recovery database, with no network or host ports, restored all four unmodified exports with stop-on-error. The original account's complete row matched the hosted pre-release digest without exposing the row or credential hashes. This proves this local recovery rehearsal, not a provider-managed PITR point or a production failover exercise.
+- All six missing production migrations then passed on that owned recovery database. Production SQL was applied only after this gate. The approved normal CLI helper-role initialization is a database side effect; this process is not described as having performed zero database writes.
+- Production ledger now contains all nine canonical versions. Newly applied versions: `20261111000300`, `20261111000400`, `20261129000100`, `20261203000100`, `20261206000100`, `20261223000100`.
+- Immediately after migration, contracts, invoices, amendment history and lifecycle events remained empty, and the original Auth-user count remained one. Function ownership, security-definer settings and empty search paths were checked.
+- No verified provider-managed restore point was available. Code rollback to the old starter version `1a707593-7733-4f07-b3e5-69eb11c97f4f` does not reverse database changes and would remove CRM access. Do not down-migrate or replace production data blindly; pause scheduling and use a separately reviewed, data-aware recovery procedure if needed.
+
+### Verification and limitations
+
+- Fresh isolated checkout: Astro sync passed; lint passed with six inherited warnings; Astro check reported zero errors/warnings and seven dependency deprecation hints; production build and Wrangler upload dry run passed. Node was 24.22 rather than CI's 22. Existing dependency advisory limitations remain; no dependencies were upgraded here.
+- Actual hosted application acceptance passed 12 checks using dedicated, owned synthetic administrator/employee accounts and fixtures: anonymous private 401; real sign-in; contract creation/read and automatic first invoice; invoice correction; regeneration; approval attribution/protected deletion; amendment preserving the approved snapshot; replacement using that approved snapshot with predecessor/successor history; administrator employee provisioning; shared employee access and admin-only provisioning protection; deletion; restoration.
+- Automated Chromium measured `innerWidth=390`, `innerHeight=844`, document width 390 and body width 390. At that genuine viewport it checked confirmation Back nonmutation, Enter/Space activation, deleted read-only state, history navigation, financial/contract snapshot equality and deliberate restoration. The saved synthetic screenshot was inspected. This is automated hosted Chromium evidence, not a physical-device or manual Browser-panel claim.
+- Two earlier harness attempts failed on a wrong employee route and missing React hydration readiness. Both cleaned their owned data/accounts completely. The final harness uses the actual `/employees` route and the existing E2E suite's Astro hydration precondition; production source and assertions were not weakened.
+- Before enabling cron, the independent backlog read was zero, with only the owned two-contract/three-invoice fixture set present. A deleted invoice was deliberately retained temporarily to verify reservation across a real scheduled tick; no time-shifted production dispatcher call was used.
+- The original hosted Auth-user full-row digest still matched the verified pre-release recovery copy after acceptance.
+
+### Scheduled receipt and closeout
+
+- At 14:30:11 CET on 28 December 2026 (13:30:11 UTC), the real `*/5 * * * *` scheduled invocation completed with outcome `ok`, billing date `2026-12-28`, zero inserted invoices and no batch-failure signal. The deleted invoice's complete saved row was unchanged after this tick, proving reservation for this observed period; no future period was simulated.
+- The first seven-minute monitor observed no event and was not a scheduler-failure proof. Its whole-buffer parser could conceal framing failures. The final bounded monitor used explicit object framing, counted errors and passed synthetic multiline/concatenated/chunked/escaped-string framing checks before interpretation. It received one real event with zero parse errors and zero non-JSON characters. Only safe aggregate fields were retained; raw tail payloads were not stored. The final monitor exited successfully and its owned child process tree stopped.
+- An attempted monitor restart on 27 December was not executed because automatic approval review hit a usage limit, explicitly not a safety determination. The resumed observation followed the subsequent explicit human continuation; no blocked Phase 3 work was retried.
+- After the observed tick, cleanup removed only registered synthetic account/contract UUIDs with ownership guards. Current global counts are informational, not deletion targets: contracts 0, invoices 0, amendment history 0, lifecycle events 0 and Auth users 1. Registered owned residue is zero. Since there are no contracts, current business backlog is zero.
+- The original account still exists and its authority metadata matches the pre-release recovery copy. No historical account row was restored over current sign-in metadata. Real administrator assignment remains pending an explicitly identified account.
+- Label-verified task recovery container and volume were removed; a successful Docker query confirmed zero remaining task-labelled containers/volumes and unchanged retained-container identities. Docker Desktop was started hidden for cleanup; retained substrate and the shared engine were not stopped or reset.
+- Restricted backup exports remain in the private recovery location above. Temporary runtime key material and synthetic-account passwords were disposed. Normal CLI credential storage was neither inspected nor copied. Generated build and provider CLI cache files are working material, not tracked release changes.
+- The deterministic preservation comparison passed for main HEAD/status/raw index/entries/flags, original runtime files, 32 archives, 14 protected Phase 3/Builder/research documents, prior artifacts and all prior refs. The paused Phase 3 head remains `14bef80125c06c1ba1ef2b329fca8ce1a534665f`; its draft hash remains `f0b2107120568f134aca0b4f37ba5cb62e72dd77fab77863c52e388e89d18a1b`. Main remains `410797a28126942bf14f6da7b30b9ead732984c5` with an empty index.
+- Two serial review passes checked deployment completeness against source/version/SQL/UI receipts, then privacy/ownership/cleanup/rollback and document scope. No unresolved material finding remains within this release scope. This is a serial self-review, not independent/native/provider approval; no PR was created. Production Sentry delivery, provider-managed PITR and a real administrator assignment are not claimed.
+- Only this existing deployment document changed on `orchestrator/m3l4-e2e/final-crm-release`; the local receipt commit does not change the pinned production artifact. No Git push, repository visibility change, Support message, form submission, paid upgrade or Phase 3 execution was performed.
